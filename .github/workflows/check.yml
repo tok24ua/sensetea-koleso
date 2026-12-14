@@ -1,0 +1,37 @@
+# Швидка перевірка кожної запропонованої зміни: сторінка не має зламатися через одруківку.
+name: Перевірити зміну колеса
+
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Перевірити файли сайту
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Скрипт без синтаксичних помилок
+        run: node --check site/wheel.js
+      - name: Словник колеса читається
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open('site/cards.json', encoding='utf-8'))
+          sectors = {s['key'] for s in d['sectors']}
+          ids = [c['id'] for c in d['cards']]
+          assert len(ids) == len(set(ids)), 'у cards.json повторюється id картки'
+          for c in d['cards']:
+              assert c.get('name'), f"картка {c['id']} без назви"
+              if c['kind'] == 'aroma':
+                  assert c.get('sector') in sectors, f"картка {c['id']}: невідомий сектор {c.get('sector')}"
+          print(len(ids), 'карток,', len(sectors), 'секторів')
+          PY
+      - name: Сторінка посилається на наявні файли
+        run: |
+          test -s site/index.html && test -s site/wheel.css && test -s site/sensetea-coin-compact.svg
+          for f in Onest-SenseTea Philosopher-Bold-SenseTea ZenAntique-SenseTea MaShanZheng-SenseTea; do test -s "site/fonts/$f.woff2"; done

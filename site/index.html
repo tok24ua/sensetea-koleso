@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Колесо смаків SenseTea</title>
+<meta name="claude:search" content="Колесо смаків SenseTea: людина обирає стан (тонус, фокус, тепло, релакс), вид чаю (шу, шен, червоний, улун, білий; є позначка GABA) і смаки на круглому колесі, а під ним одразу з’являються чаї, які є в наявності, з фасуванням, цінами й кнопкою замовлення в Telegram. Два режими: «Перше знайомство» з 12 секторами і «Для знавців» з 45 нотами. Кремова айдентика SenseTea з печатками-ієрогліфами, схоже на колесо ароматів дегустатора.">
+<meta name="description" content="Обери чай SenseTea за відчуттям: стан, смаки й чаї, які зараз є в наявності.">
+<meta name="theme-color" content="#F3EBDD">
+<link rel="preload" href="fonts/Onest-SenseTea.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Philosopher-Bold-SenseTea.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="wheel.css">
+</head>
+<body>
+<header class="hero">
+  <svg class="scene" viewBox="0 0 1200 240" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ebdd" stop-opacity="0"/><stop offset="1" stop-color="#f3ebdd"/></linearGradient>
+    </defs>
+    <circle cx="1010" cy="72" r="46" fill="#e9d6b8" opacity=".45"/>
+    <circle cx="1010" cy="72" r="28" fill="#d6ae72" opacity=".36"/>
+    <g class="crane"><g class="crane-fly" transform="translate(0 0)">
+      <g transform="translate(-120 70) scale(.8)" fill="#2b1d16" stroke="#2b1d16" opacity=".3">
+        <path class="wing wing-up" d="M42 23C40 12 34 5 24 1C38 3 52 10 58 22Z" stroke="none"/>
+        <path d="M30 26C38 21 56 20 66 23C60 28 44 31 30 26Z" stroke="none"/>
+        <path d="M30 26L21 23L28 29Z" stroke="none"/>
+        <path d="M64 23C72 20 78 16 86 14" fill="none" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="87.5" cy="13.6" r="2.4" stroke="none"/>
+        <path d="M89 13.5L99 15" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M36 27L6 31M37 28L8 34" fill="none" stroke-width="1.4" stroke-linecap="round"/>
+        <path class="wing wing-down" d="M46 27C46 36 42 42 36 47C48 42 56 35 58 27Z" stroke="none"/>
+      </g>
+    </g></g>
+    <path d="M0 190C120 150 200 165 300 140C390 118 450 150 540 132C640 112 700 140 800 120C900 100 980 138 1080 125C1140 118 1180 130 1200 128V240H0Z" fill="#e9d6b8" opacity=".55"/>
+    <path d="M0 215C140 185 230 205 360 182C480 160 560 195 690 178C820 160 900 198 1030 180C1110 170 1170 186 1200 182V240H0Z" fill="#e2d3bc" opacity=".7"/>
+    <g class="bamboo" fill="#87916b" opacity=".42">
+      <rect x="1104" y="40" width="7" height="200" rx="3.5"/>
+      <rect x="1136" y="12" width="8" height="228" rx="4"/>
+      <rect x="1170" y="64" width="6" height="176" rx="3"/>
+      <path d="M1102 84h11M1102 130h11M1102 178h11M1134 58h12M1134 106h12M1134 156h12M1134 204h12M1168 104h10M1168 150h10M1168 196h10" stroke="#f3ebdd" stroke-width="2"/>
+      <path d="M1111 84c18-10 34-10 46-4c-16 6-30 8-46 4zM1144 58c-18-12-34-14-48-8c16 8 32 10 48 8zM1144 106c16-14 32-18 46-14c-14 10-30 14-46 14zM1104 130c-16-8-30-8-42-2c14 6 28 6 42 2zM1176 104c10-12 20-16 30-14c-8 8-18 12-30 14z"/>
+    </g>
+    <rect x="0" y="200" width="1200" height="40" fill="url(#fade)"/>
+  </svg>
+  <div class="hero-in">
+    <img class="coin" src="sensetea-coin-compact.svg" width="72" height="72" alt="SenseTea">
+    <h1>Обери чай за відчуттям</h1>
+    <p class="lead">Обери стан, вид чаю і смаки. Показуємо лише чаї, які зараз є в наявності.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="states" aria-labelledby="statesLabel">
+    <p class="label" id="statesLabel">Обери стан:</p>
+    <div class="state-grid">
+      <button class="state" type="button" data-stan="tonus" aria-pressed="false" aria-label="стан: тонус. М’яка бадьорість замість ранкової кави">
+        <span class="seal" aria-hidden="true"><span class="mark">醒</span><span class="word">тонус</span></span>
+        <span class="line" aria-hidden="true">М’яка бадьорість замість ранкової кави</span>
+      </button>
+      <button class="state" type="button" data-stan="fokus" aria-pressed="false" aria-label="стан: фокус. Ясна голова для глибокої роботи">
+        <span class="seal" aria-hidden="true"><span class="mark">清</span><span class="word">фокус</span></span>
+        <span class="line" aria-hidden="true">Ясна голова для глибокої роботи</span>
+      </button>
+      <button class="state" type="button" data-stan="teplo" aria-pressed="false" aria-label="стан: тепло. Зігрітися в холодному офісі та в дорозі">
+        <span class="seal" aria-hidden="true"><span class="mark">温</span><span class="word">тепло</span></span>
+        <span class="line" aria-hidden="true">Зігрітися в холодному офісі та в дорозі</span>
+      </button>
+      <button class="state" type="button" data-stan="relaks" aria-pressed="false" aria-label="стан: релакс. Розслабитися без келиха">
+        <span class="seal" aria-hidden="true"><span class="mark">松</span><span class="word">релакс</span></span>
+        <span class="line" aria-hidden="true">Розслабитися без келиха</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="types" id="typesSec" aria-labelledby="typesLabel" hidden>
+    <p class="label" id="typesLabel">Обери вид чаю:</p>
+    <div class="chips" id="types" role="group" aria-labelledby="typesLabel"></div>
+  </section>
+
+  <div class="cols">
+    <section class="wheel-col" aria-label="Колесо смаків">
+      <div class="modes" role="group" aria-label="Режим колеса">
+        <button class="mode" type="button" data-mode="simple" aria-pressed="true"><span class="m-name">Перше знайомство</span><span class="m-sep"> · </span><span class="m-n">12<span class="m-unit"> смаків</span></span></button>
+        <button class="mode" type="button" data-mode="expert" aria-pressed="false"><span class="m-name">Для знавців</span><span class="m-sep"> · </span><span class="m-n">57<span class="m-unit"> смаків</span></span></button>
+      </div>
+      <div class="wheel-box" id="wheelBox">
+        <svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg>
+      </div>
+      <p class="wheel-hint" id="wheelHint">Торкнися смаку, щоб звузити список. Можна кілька.</p>
+      <div class="panel" id="panel" data-zone="panel" hidden></div>
+      <div class="palate" id="palate" data-zone="palate" hidden></div>
+      <button class="linkbtn" id="listToggle" type="button" aria-expanded="false" aria-controls="tasteList">Показати смаки списком</button>
+      <div class="taste-list" id="tasteList" data-zone="list" hidden></div>
+    </section>
+
+    <section class="results-col" aria-labelledby="resultsTitle">
+      <div class="chosen" id="chosen" data-zone="chosen" hidden></div>
+      <h2 class="results-title" id="resultsTitle" tabindex="-1">Чаї в наявності</h2>
+      <p class="demo-note" id="demoNote" hidden></p>
+      <div class="results" id="results"><p class="loading">Завантажую чаї…</p></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-card">
+    <p class="foot-q">Не знаєш, що обрати? Підберемо разом</p>
+    <a class="btn btn-outline" id="askLink" href="https://t.me/senseTea" target="_blank" rel="noopener">Написати в Telegram</a>
+  </div>
+  <p class="fine">Ціни й наявність показані на момент відкриття сторінки. Наявність підтверджуємо в Telegram перед відправкою.</p>
+</footer>
+
+<button class="sticky-show" id="stickyShow" type="button" hidden>Показати чаї</button>
+<div class="tip" id="tip" hidden></div>
+<div class="sr" id="announce" aria-live="polite"></div>
+<div id="hints" hidden></div>
+<script src="wheel.js" defer></script>
+</body>
+</html>

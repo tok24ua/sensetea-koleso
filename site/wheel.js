@@ -1,0 +1,1040 @@
+/* SenseTea — колесо смаків. Чистий JavaScript без бібліотек.
+   Дані: cards.json (словник колеса) і JSON аркуша «Вітрина» з Apps Script (Vitryna.gs). */
+(() => {
+  'use strict';
+
+  /* ================= Налаштування ================= */
+  const CONFIG = {
+    // JSON «Вітрини». Vitryna.gs віддає {updated, count, teas: [...]}
+    dataUrl: 'https://script.google.com/macros/s/AKfycbx32llx6gvVcslHRBC4eO6tRzT932-WUX4HH-yCjgGH6Wy2l57pppLW97ziCKdOwlCR/exec', // @data-url
+    // Куди йде «Замовити»: Telegram людини або бота, напр. 'https://t.me/username'.
+    // Поки порожньо, кнопка відкриває посилання для питань і копіює текст замовлення.
+    orderTelegram: '', // @order-telegram
+    // «Написати в Telegram» у підвалі й у повідомленні про помилку
+    questionsTelegram: 'https://t.me/senseTea', // @questions-telegram
+    cardsUrl: 'cards.json',
+    // Смаки з cards.json → draftTastes, поки в аркуші «Колесо» порожня колонка D. Смаки з таблиці мають перевагу.
+    useDraftTastes: true,
+    cacheMinutes: 5,
+    brewGrams: 5,
+    demoNote: '' // @demo-note
+  };
+
+  /* ================= Дрібниці ================= */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const plural = (n, one, few, many) => {
+    const a = Math.abs(n) % 10, b = Math.abs(n) % 100;
+    if (a === 1 && b !== 11) return one;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+    return many;
+  };
+  const teasWord = n => plural(n, 'чай', 'чаї', 'чаїв');
+  const notesWord = n => plural(n, 'нота', 'ноти', 'нот');
+  const num1 = v => { const r = Math.round(v * 10) / 10; return String(r).replace('.', ','); };
+
+  const TINTS = [ // [сектор, нота] — бліді тони настою, як на сторінці «Атлас смаків»
+    ['#e3c3b5', '#eedcd3'], ['#ebcb9e', '#f3e0c5'], ['#ddb07c', '#ecd1ae'], ['#e6c27a', '#f0daaa'],
+    ['#eeddb8', '#f5ead3'], ['#cfa58c', '#e3c9b9'], ['#d8b48a', '#e9d3b8'], ['#e5d0a3', '#f0e3c7'],
+    ['#d7ac97', '#e8cdbf'], ['#c2b4a5', '#dcd2c7'], ['#b8bea3', '#d6dac8'], ['#cdd3ba', '#e3e6d7']
+  ];
+  const TYPE_DOTS = { shu: '#7b5132', shen: '#6e6a3e', red: '#8c3b24', ulun: '#5e8f86', white: '#e6dcc8', green: '#879c5c', yellow: '#ddb54e', kheicha: '#2b1d16' };
+
+  /* ================= Модель і стан ================= */
+  const M = { cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
+  // Види чаю для фільтра. Вид береться з колонки «Категорія» («Довідник»); невідома категорія стає окремим видом зі своєю назвою.
+  const TYPE_ORDER = ['shu', 'shen', 'red', 'ulun', 'white', 'green', 'yellow', 'kheicha'];
+  const TYPE_NAMES = { shu: 'Шу пуер', shen: 'Шен пуер', red: 'Червоний', ulun: 'Улун', white: 'Білий', green: 'Зелений', yellow: 'Жовтий', kheicha: 'Хей ча' };
+  const typeName = k => TYPE_NAMES[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Інші');
+  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, packs: {}, listOpen: false, rows: [], counts: new Map() };
+
+  const isSector = k => M.sectorByKey.has(k);
+  const nameOf = k => (isSector(k) ? M.sectorByKey.get(k).name : (M.cards.get(k) || {}).name || k);
+
+  function setupModel(d) {
+    (d.states || []).forEach(s => {
+      M.states.push(s); M.stateByKey.set(s.key, s);
+      M.stateByWord.set(s.key, s.key); M.stateByWord.set(s.name.toLowerCase(), s.key);
+    });
+    M.sectors = (d.sectors || []).slice().sort((a, b) => a.order - b.order)
+      .map((s, i) => Object.assign({}, s, { i, notes: [], tint: TINTS[i % TINTS.length] }));
+    M.sectors.forEach(s => M.sectorByKey.set(s.key, s));
+    (d.cards || []).forEach(c => {
+      const key = c.id.toLowerCase();
+      const card = Object.assign({}, c, { key });
+      M.cards.set(key, card);
+      if (c.kind === 'aroma' && M.sectorByKey.has(c.sector)) M.sectorByKey.get(c.sector).notes.push(key);
+    });
+    M.palate = (d.palate || []).map(p => Object.assign({}, p, { ids: (d.cards || []).filter(c => c.kind === p.kind).map(c => c.id.toLowerCase()) }));
+    M.draft = d.draftTastes || {};
+  }
+
+  function typeOf(cat) {
+    const c = cat.toLowerCase();
+    if (c.includes('шу')) return 'shu';
+    if (c.includes('шен')) return 'shen';
+    if (c.includes('червон')) return 'red';
+    if (c.includes('улун')) return 'ulun';
+    if (c.includes('біл')) return 'white';
+    if (c.includes('зелен')) return 'green';
+    if (c.includes('жовт')) return 'yellow';
+    if (c.includes('хей')) return 'kheicha';
+    return c.replace(/\s*чай\s*/g, ' ').replace(/[,&=?#]/g, ' ').trim();
+  }
+  function stateByCategory(cat) {
+    const c = cat.toLowerCase();
+    for (const s of M.states) if ((s.categories || []).some(x => c.includes(x))) return s.key;
+    return null;
+  }
+  const toList = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+
+  function normTea(t) {
+    const category = String(t.category || '');
+    const name = String(t.name || '');
+    // GABA — позначка обробки, не вид: упізнається за словом GABA (або «габа») в назві чи категорії
+    const gaba = /gaba|габа/i.test(name + ' ' + category);
+    const own = toList(t.tastes);
+    let ids = own.filter(id => M.cards.has(id));
+    if (!own.length && CONFIG.useDraftTastes && M.draft[t.series]) ids = toList(M.draft[t.series]).filter(id => M.cards.has(id));
+    ids = Array.from(new Set(ids));
+    const st = toList(t.states).map(w => M.stateByWord.get(w)).filter(Boolean);
+    const main = st[0] || stateByCategory(category);
+    const extra = st.find(x => x !== main) || null;
+    const avail = Number(t.availableGrams) || 0;
+    const byGrams = new Map();
+    (t.packs || []).forEach(p => {
+      const g = Number(p.grams), pr = Number(p.price);
+      if (!(g > 0 && pr > 0) || (avail && g > avail)) return;
+      if (!byGrams.has(g) || p.whole) byGrams.set(g, { grams: g, price: pr, whole: !!p.whole });
+    });
+    const packs = Array.from(byGrams.values()).sort((a, b) => a.grams - b.grams);
+    const sectors = new Set();
+    ids.forEach(id => { const c = M.cards.get(id); if (c.kind === 'aroma') sectors.add(c.sector); });
+    return {
+      sku: String(t.sku || ''), series: String(t.series || ''), category, type: typeOf(category),
+      name, display: gaba ? (name.replace(/\s*\(\s*(?:gaba|габа)\s*\)/i, '').replace(/\s*\b(?:gaba)\b/i, '').trim() || name) : name, gaba,
+      year: t.year || '', availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
+      main, extra, expert: String(t.level || '').toLowerCase() === 'знавець',
+      tastes: new Set(ids), order: ids, sectors
+    };
+  }
+
+  /* ================= Підбір ================= */
+  const teaHas = (t, k) => (isSector(k) ? t.sectors.has(k) : t.tastes.has(k));
+  const byStan = t => !S.stan || t.main === S.stan || t.extra === S.stan;
+  const byType = t => !S.types.length || S.types.includes(t.type);
+  const byGaba = t => !S.gaba || t.gaba;
+  const pool = () => M.teas.filter(t => byStan(t) && byType(t) && byGaba(t));
+
+  function countMap(list) {
+    const m = new Map();
+    list.forEach(t => {
+      t.tastes.forEach(id => m.set(id, (m.get(id) || 0) + 1));
+      t.sectors.forEach(s => m.set(s, (m.get(s) || 0) + 1));
+    });
+    return m;
+  }
+
+  function computeRows(list) {
+    const sel = S.sel, n = sel.length;
+    let rows = list.map(t => ({ t, m: sel.reduce((a, k) => a + (teaHas(t, k) ? 1 : 0), 0) }));
+    if (n) rows = rows.filter(r => r.m > 0);
+    rows.sort((a, b) =>
+      (n ? (b.m === n) - (a.m === n) : 0) ||
+      (S.stan ? (a.t.main !== S.stan) - (b.t.main !== S.stan) : 0) ||
+      (S.mode === 'simple' ? a.t.expert - b.t.expert : 0) ||
+      b.t.availableGrams - a.t.availableGrams ||
+      a.t.name.localeCompare(b.t.name, 'uk'));
+    return rows;
+  }
+
+  /* ================= Колесо (SVG) ================= */
+  const W = { size: 0, geo: null };
+  let measureCtx = null;
+  function textWidth(str, size, weight) {
+    measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
+    measureCtx.font = `${weight || 500} ${size}px Onest, system-ui, sans-serif`;
+    return measureCtx.measureText(str).width;
+  }
+  const f2 = v => Math.round(v * 100) / 100;
+  function pt(c, r, deg) { const a = (deg - 90) * Math.PI / 180; return [c + r * Math.cos(a), c + r * Math.sin(a)]; }
+  function ringPath(c, r0, r1, a0, a1) {
+    if (a1 - a0 >= 359.99) return ringPath(c, r0, r1, a0, a0 + 180) + ringPath(c, r0, r1, a0 + 180, a0 + 360);
+    const big = a1 - a0 > 180 ? 1 : 0;
+    const p = (r, a) => pt(c, r, a).map(f2).join(' ');
+    return `M${p(r1, a0)}A${f2(r1)} ${f2(r1)} 0 ${big} 1 ${p(r1, a1)}L${p(r0, a1)}A${f2(r0)} ${f2(r0)} 0 ${big} 0 ${p(r0, a0)}Z`;
+  }
+  function splitTwo(name) {
+    const w = name.split(' ');
+    if (w.length < 2) return null;
+    let best = null, score = Infinity;
+    for (let i = 1; i < w.length; i++) {
+      const a = w.slice(0, i).join(' '), b = w.slice(i).join(' ');
+      // однолітерний сполучник не лишаємо в кінці рядка: «Фрукти / і ягоди»
+      const s = Math.abs(a.length - b.length) + (/^(і|й|та|з|в|у)$/i.test(w[i - 1]) ? 100 : 0);
+      if (s < score) { score = s; best = [a, b]; }
+    }
+    return best;
+  }
+  function fitRadial(names, rA, rB, spanDeg, o) {
+    const span = spanDeg * Math.PI / 180;
+    const chord = r => 2 * r * Math.sin(Math.min(span, Math.PI) / 2);
+    for (const name of names) {
+      if (!name) continue;
+      const variants = [[name]];
+      if (o.multi) { const two = splitTwo(name); if (two) variants.push(two); }
+      for (const fs of o.sizes) {
+        const lh = Math.round(fs * 1.2);
+        for (const lines of variants) {
+          const w = Math.max.apply(null, lines.map(l => textWidth(l, fs, o.weight)));
+          if (w > rB - rA) continue;
+          const need = lines.length * lh + 2;
+          let mid = (rA + rB) / 2;
+          if (chord(mid - w / 2) < need) { mid = rB - w / 2; if (chord(mid - w / 2) < need) continue; }
+          return { lines, fs, lh, mid };
+        }
+      }
+    }
+    return null;
+  }
+  function labelSVG(c, theta, fit) {
+    const [x, y] = pt(c, fit.mid, theta);
+    const th = ((theta % 360) + 360) % 360;
+    const rot = th < 180 ? th - 90 : th + 90;
+    const n = fit.lines.length;
+    const spans = fit.lines.map((l, i) => `<tspan x="0" y="${f2((i - (n - 1) / 2) * fit.lh + fit.fs * 0.36)}">${esc(l)}</tspan>`).join('');
+    return `<text class="lbl" transform="translate(${f2(x)} ${f2(y)}) rotate(${f2(rot)})" text-anchor="middle" font-size="${fit.fs}">${spans}</text>`;
+  }
+  function countSVG(c, r, theta, fs) {
+    const [x, y] = pt(c, r, theta);
+    return `<text class="cnt" x="${f2(x)}" y="${f2(y + fs * 0.36)}" text-anchor="middle" font-size="${fs}"></text>`;
+  }
+  /* На колесі лише те, для чого є чай з урахуванням стану, і те, що вже вибрано. Порожніх (сірих) немає. */
+  function shownKey(k) { return !M.loaded || (S.counts.get(k) || 0) > 0 || S.sel.includes(k); }
+  function visibleLayout() {
+    const sectors = M.sectors.map(s => ({ s, notes: s.notes.filter(shownKey) }))
+      .filter(x => !M.loaded || x.notes.length || S.sel.includes(x.s.key));
+    const palate = M.palate.map(g => ({ g, ids: g.ids.filter(shownKey) })).filter(x => x.ids.length);
+    return { sectors, palate };
+  }
+  function layoutSig(v) {
+    if (S.mode === 'simple') return 'simple#' + v.sectors.map(x => x.s.key).join('|');
+    return 'expert#' + v.sectors.map(x => x.s.key + ':' + x.notes.join(',')).join('|') + '#' + v.palate.map(x => x.ids.join(',')).join('|');
+  }
+  function sectorAngles(v, minA) {
+    const count = v.sectors.length;
+    if (!count) return [];
+    if (S.mode === 'simple') return v.sectors.map(() => 360 / count);
+    minA = Math.min(minA, 360 / count);
+    const n = v.sectors.map(x => Math.max(1, x.notes.length));
+    const fixed = n.map(() => false);
+    for (let k = 0; k < 20; k++) {
+      const freeNotes = n.reduce((a, v, i) => a + (fixed[i] ? 0 : v), 0);
+      const freeDeg = 360 - fixed.filter(Boolean).length * minA;
+      const per = freeDeg / freeNotes;
+      let changed = false;
+      n.forEach((v, i) => { if (!fixed[i] && v * per < minA) { fixed[i] = true; changed = true; } });
+      if (!changed) return n.map((v, i) => (fixed[i] ? minA : v * per));
+    }
+    return n.map(() => 360 / n.length);
+  }
+
+  function buildWheel(vIn) {
+    const box = $('#wheelBox'), svg = $('#wheel');
+    const size = Math.floor(Math.min(box.clientWidth || 320, 920));
+    if (size < 200) return;
+    const v = vIn || visibleLayout();
+    W.size = size;
+    const c = size / 2, R = c - 2;
+    const expert = S.mode === 'expert';
+    const wide = expert && size >= 520;
+    const fsC = size >= 640 ? 15 : size >= 440 ? 13 : 12; // числа чаїв на колі
+    const g = expert
+      ? (wide ? { hub: R * 0.17, inner: [R * 0.17 + 3, R * 0.52], outer: [R * 0.52 + 3, R], cz: Math.round(fsC * 1.6) }
+              : { hub: R * 0.24, inner: [R * 0.24 + 3, R * 0.8], outer: [R * 0.8 + 3, R], cz: fsC * 2 })
+      : { hub: R * 0.27, inner: [R * 0.27 + 3, R], cz: fsC * 2 };
+    g.fsC = fsC;
+    g.c = c; g.R = R; g.wide = wide; W.geo = g;
+    const ang = sectorAngles(v, wide ? 21 : 24);
+    let a = ang.length ? -ang[0] / 2 : 0;
+    const parts = [];
+    const sizes = size >= 640 ? [19, 18, 17, 16, 15, 14, 13] : size >= 520 ? [17, 16, 15, 14, 13] : size >= 420 ? [15, 14, 13, 12] : [13, 12, 11];
+    const noteSizes = size >= 700 ? [15, 14, 13, 12, 11] : size >= 600 ? [13, 12.5, 12, 11.5, 11] : [12, 11.5, 11, 10.5];
+    v.sectors.forEach((x, i) => {
+      const s = x.s, notes = x.notes;
+      const a0 = a, a1 = a + ang[i]; a = a1;
+      const th = (a0 + a1) / 2;
+      const [r0, r1] = g.inner;
+      s.geo = { a0, a1, th };
+      const fit = fitRadial([s.name, s.short], r0 + 5, r1 - g.cz - 2, a1 - a0, { sizes: expert ? sizes.concat([12, 11, 10.5]) : sizes, multi: true, weight: 500 });
+      const role = `role="button" tabindex="-1" data-ring="sec" aria-describedby="hint-${s.key}"` + (expert ? ' aria-expanded="false"' : ' aria-pressed="false"');
+      const pd = ringPath(c, r0, r1, a0, a1);
+      const [dx, dy] = pt(c, r1 - 4, th);
+      parts.push(`<g class="seg sec" data-key="${s.key}" ${role}><path class="fill" d="${pd}" fill="${s.tint[0]}"/>${fit ? labelSVG(c, th, fit) : ''}${countSVG(c, r1 - g.cz / 2 - (expert ? 2 : 0), th, fsC)}${expert ? `<circle class="pdot" cx="${f2(dx)}" cy="${f2(dy)}" r="2"/>` : ''}</g>`);
+      if (expert) {
+        const [q0, q1] = g.outer, step = (a1 - a0) / Math.max(1, notes.length);
+        notes.forEach((id, j) => {
+          const b0 = a0 + j * step, b1 = b0 + step, bt = (b0 + b1) / 2;
+          const card = M.cards.get(id);
+          card.geo = { a0: b0, a1: b1, th: bt };
+          const npd = ringPath(c, q0, q1, b0, b1);
+          if (wide) {
+            const nf = fitRadial([card.name, card.short], q0 + 5, q1 - fsC * 2, b1 - b0, { sizes: noteSizes, multi: false, weight: 500 });
+            parts.push(`<g class="seg note" data-key="${id}" role="button" tabindex="-1" data-ring="note" aria-pressed="false" aria-describedby="hint-${id}"><path class="fill" d="${npd}" fill="${s.tint[1]}"/>${nf ? labelSVG(c, bt, nf) : ''}${countSVG(c, q1 - fsC, bt, fsC)}</g>`);
+          } else {
+            parts.push(`<g class="seg note tick" data-key="${id}" aria-hidden="true"><path class="fill" d="${npd}" fill="${s.tint[1]}"/></g>`);
+          }
+        });
+      }
+    });
+    parts.push(`<circle class="hub" cx="${f2(c)}" cy="${f2(c)}" r="${f2(g.hub)}"/>`);
+    parts.push(`<text class="hub-n" id="hubN" x="${f2(c)}" y="${f2(c + 5)}" text-anchor="middle"></text><text class="hub-w" id="hubW" x="${f2(c)}" y="${f2(c + 22)}" text-anchor="middle"></text>`);
+    parts.push('<g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.innerHTML = parts.join('');
+    ['sec', 'note'].forEach(ring => {
+      const list = $$(`.seg[data-ring="${ring}"]`, svg);
+      const first = list.find(x => S.sel.includes(x.dataset.key)) || list[0];
+      if (first) first.setAttribute('tabindex', '0');
+    });
+    hubShown = null;
+    W.sig = layoutSig(v);
+    paintWheel();
+  }
+
+  function segPath(g) { const p = g.querySelector('.fill'); return p ? p.getAttribute('d') : ''; }
+
+  let hubShown = null;
+  function setHub(n) {
+    const el = $('#hubN'), w = $('#hubW');
+    if (!el) return;
+    const hub = W.geo ? W.geo.hub : 40, c0 = W.geo ? W.geo.c : 0;
+    const nf = Math.round(Math.max(20, Math.min(46, hub * 0.46))), wf = Math.round(Math.max(12, Math.min(17, hub * 0.19)));
+    el.style.fontSize = nf + 'px'; w.style.fontSize = wf + 'px';
+    el.setAttribute('y', f2(c0 + nf * 0.12)); w.setAttribute('y', f2(c0 + nf * 0.12 + wf * 1.45));
+    if (n == null) { el.textContent = M.failed ? '—' : '…'; w.textContent = ''; hubShown = null; return; }
+    w.textContent = teasWord(n);
+    const from = hubShown == null ? n : hubShown;
+    hubShown = n;
+    if (reduceMotion.matches || from === n) { el.textContent = n; return; }
+    const t0 = performance.now();
+    const step = now => {
+      const p = Math.min(1, (now - t0) / 200);
+      el.textContent = Math.round(from + (n - from) * p);
+      if (p < 1 && hubShown === n) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function paintWheel() {
+    const svg = $('#wheel'), cm = S.counts;
+    $$('.seg', svg).forEach(g => {
+      const k = g.dataset.key;
+      const n = M.loaded ? (cm.get(k) || 0) : null;
+      const on = S.sel.includes(k);
+      const off = M.loaded && n === 0 && !on;
+      g.classList.toggle('on', on);
+      g.classList.toggle('off', off);
+      const cnt = g.querySelector('.cnt');
+      if (cnt) cnt.textContent = n == null ? '' : String(n);
+      if (g.classList.contains('sec') && S.mode === 'expert') {
+        const s = M.sectorByKey.get(k);
+        g.classList.toggle('part', !on && s.notes.some(id => S.sel.includes(id)));
+        g.setAttribute('aria-expanded', String(S.panel === k));
+      } else if (g.hasAttribute('aria-pressed')) {
+        g.setAttribute('aria-pressed', String(on));
+      }
+      if (g.getAttribute('role') === 'button') {
+        let label = nameOf(k);
+        if (n != null) label += off ? ', поки немає чаю' : `, ${n} ${teasWord(n)}`;
+        if (g.classList.contains('sec') && S.mode === 'expert') label += on ? ', вибрано весь сектор' : ', відкрити ноти';
+        g.setAttribute('aria-label', label);
+        if (off) g.setAttribute('aria-disabled', 'true'); else g.removeAttribute('aria-disabled');
+      }
+    });
+    setHub(M.loaded ? S.rows.length : null);
+    const ovPanel = $('#ovPanel');
+    if (ovPanel) {
+      const pg = S.mode === 'expert' && S.panel ? $(`.seg.sec[data-key="${S.panel}"]`, svg) : null;
+      ovPanel.setAttribute('d', pg ? segPath(pg) : '');
+    }
+    paintProfile();
+  }
+
+  function paintProfile() {
+    const box = $('#ovHl');
+    if (!box) return;
+    const t = S.open && M.teas.find(x => x.sku === S.open);
+    if (!t) { box.innerHTML = ''; return; }
+    const keys = S.mode === 'expert' ? Array.from(t.tastes).filter(id => M.cards.get(id).kind === 'aroma') : Array.from(t.sectors);
+    box.innerHTML = keys.map(k => {
+      const g = $(`#wheel .seg[data-key="${k}"]`);
+      return g ? `<path class="ov-hl" d="${segPath(g)}"/>` : '';
+    }).join('');
+  }
+
+  /* ================= Чипи, панель, «Смак і тіло», список ================= */
+  function chipHTML(key, label, whole) {
+    return `<button type="button" class="chip${whole ? ' chip-whole' : ''}" data-key="${key}" aria-pressed="false" aria-describedby="hint-${key}"><span class="t">${esc(label)}</span><span class="n"></span></button>`;
+  }
+  function paintChips() {
+    const cm = S.counts;
+    $$('button.chip[data-key]').forEach(b => {
+      const k = b.dataset.key;
+      const n = M.loaded ? (cm.get(k) || 0) : null;
+      const on = S.sel.includes(k);
+      const off = M.loaded && n === 0 && !on;
+      b.setAttribute('aria-pressed', String(on));
+      if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+      const nEl = b.querySelector('.n');
+      if (nEl) nEl.textContent = n == null || off ? '' : String(n);
+      const t = b.querySelector('.t').textContent;
+      b.setAttribute('aria-label', n == null ? t : `${t}, ${off ? 'поки немає чаю' : n + ' ' + teasWord(n)}`);
+    });
+  }
+  function buildPanel(v) {
+    const p = $('#panel');
+    const x = S.mode === 'expert' && S.panel && (v || visibleLayout()).sectors.find(y => y.s.key === S.panel);
+    if (!x) { p.hidden = true; p.innerHTML = ''; return; }
+    const s = x.s, notes = x.notes;
+    p.hidden = false;
+    p.setAttribute('role', 'region');
+    p.setAttribute('aria-labelledby', 'panelTitle');
+    p.innerHTML = `<div class="panel-head"><h3 id="panelTitle">${esc(s.name)}</h3><span class="cap">${notes.length} ${notesWord(notes.length)}</span><button type="button" class="x" data-act="close-panel" aria-label="Закрити ноти сектора «${esc(s.name)}»">×</button></div>` +
+      `<div class="chips">${chipHTML(s.key, 'Увесь сектор', true)}${notes.map(id => chipHTML(id, M.cards.get(id).name)).join('')}</div>`;
+  }
+  function buildPalate(v) {
+    const p = $('#palate');
+    const groups = (v || visibleLayout()).palate;
+    if (S.mode !== 'expert' || !groups.length) { p.hidden = true; p.innerHTML = ''; return; }
+    p.hidden = false;
+    p.innerHTML = '<h3>Смак і тіло</h3>' + groups.map(x =>
+      `<div class="pgroup" role="group" aria-label="${esc(x.g.name)}"><span class="cap">${esc(x.g.name)}</span><div class="chips">${x.ids.map(id => chipHTML(id, M.cards.get(id).name)).join('')}</div></div>`).join('');
+  }
+  function buildTasteList(v) {
+    const box = $('#tasteList'), btn = $('#listToggle');
+    const vis = (v || visibleLayout()).sectors;
+    btn.setAttribute('aria-expanded', String(S.listOpen));
+    btn.textContent = S.listOpen ? 'Сховати список смаків' : 'Показати смаки списком';
+    if (!S.listOpen) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    if (S.mode === 'simple') {
+      box.innerHTML = `<div class="chips" role="group" aria-label="Смаки">${vis.map(x => chipHTML(x.s.key, x.s.name)).join('')}</div>`;
+    } else {
+      box.innerHTML = vis.map(x =>
+        `<div class="tl-group" role="group" aria-label="${esc(x.s.name)}"><span class="tl-title">${esc(x.s.name)}</span><div class="chips">${chipHTML(x.s.key, 'Увесь сектор', true)}${x.notes.map(id => chipHTML(id, M.cards.get(id).name)).join('')}</div></div>`).join('');
+    }
+  }
+  function buildChosen() {
+    const box = $('#chosen');
+    if (!S.stan && !S.sel.length && !S.types.length && !S.gaba) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    const st = S.stan && M.stateByKey.get(S.stan);
+    const typeChips = S.types.map(k => `<button type="button" class="chip rm" data-remove="vyd:${esc(k)}" aria-label="Прибрати вид «${esc(typeName(k))}»">${esc(typeName(k))} <span class="xx" aria-hidden="true">×</span></button>`).join('') +
+      (S.gaba ? '<button type="button" class="chip rm" data-remove="gaba" aria-label="Прибрати позначку GABA">GABA <span class="xx" aria-hidden="true">×</span></button>' : '');
+    box.innerHTML = '<span class="cap">Вибрано</span>' +
+      (st ? `<button type="button" class="chip rm" data-remove="stan" aria-label="Прибрати стан «${esc(st.name)}»"><span class="mark" aria-hidden="true">${esc(st.glyph)}</span>${esc(st.name)} <span class="xx" aria-hidden="true">×</span></button>` : '') + typeChips +
+      S.sel.map(k => `<button type="button" class="chip rm" data-remove="${k}" aria-label="Прибрати «${esc(nameOf(k))}»">${esc(nameOf(k))} <span class="xx" aria-hidden="true">×</span></button>`).join('') +
+      '<button type="button" class="linkbtn reset" data-act="reset">Скинути все</button>';
+  }
+
+  /* ================= Картки чаїв ================= */
+  function packLabel(p) {
+    if (!p.whole) return `${p.grams} г`;
+    return p.grams === 357 ? `млинець ${p.grams} г` : `упаковка ${p.grams} г`;
+  }
+  function chosenPack(t) {
+    const g = S.packs[t.sku];
+    return t.packs.find(p => p.grams === g) || t.packs[0];
+  }
+  function orderText(t, p) { return `Вітаю. Хочу замовити: ${t.name}, артикул ${t.sku}, ${packLabel(p)}, ${p.price} грн`; }
+  function tgLink(base, text) {
+    const u = String(base).replace(/\/+$/, '');
+    return u + (u.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
+  }
+  function orderHref(t, p) { return CONFIG.orderTelegram ? tgLink(CONFIG.orderTelegram, orderText(t, p)) : CONFIG.questionsTelegram; }
+  function brewText(p) {
+    const per = p.price / p.grams * CONFIG.brewGrams;
+    let s = `≈ ${num1(per)} грн за заварку`;
+    if (p.whole) { const n = Math.floor(p.grams / CONFIG.brewGrams); s += `, ${n} ${plural(n, 'заварка', 'заварки', 'заварок')} з ${p.grams === 357 ? 'млинця' : 'упаковки'}`; }
+    return s;
+  }
+  function selHits(id) { return S.sel.some(k => k === id || (isSector(k) && M.sectorByKey.get(k).notes.includes(id))); }
+
+  function cardHTML(r) {
+    const t = r.t, open = S.open === t.sku, n = S.sel.length;
+    const st = M.stateByKey.get(t.main), ex = t.extra && M.stateByKey.get(t.extra);
+    const aroma = t.order.filter(id => M.cards.get(id).kind === 'aroma'), pal = t.order.filter(id => M.cards.get(id).kind !== 'aroma');
+    const ordered = aroma.concat(pal);
+    const shown = ordered.filter(selHits).concat(ordered.filter(id => !selHits(id))).slice(0, 6);
+    const notes = shown.map(id => `<li class="note${selHits(id) ? ' hit' : ''}">${esc(M.cards.get(id).name)}</li>`).join('');
+    const dot = TYPE_DOTS[t.type] || 'transparent';
+    let html = `<article class="tea${open ? ' open' : ''}" data-sku="${esc(t.sku)}">`;
+    if (t.gaba) html += '<span class="gaba">GABA</span>';
+    html += `<h3 class="tea-name" id="name-${esc(t.sku)}">${esc(t.display)}</h3>`;
+    html += `<p class="meta"><span class="dot" style="background:${dot}" aria-hidden="true"></span>${esc(t.category.toLowerCase())}${t.year ? ', ' + esc(t.year) : ''}</p>`;
+    html += '<div class="tstate">';
+    if (st) html += `<span class="seal seal-sm"><span class="mark" aria-hidden="true">${esc(st.glyph)}</span><span class="sr">стан: </span><span class="word">${esc(st.name)}</span></span>`;
+    if (ex) html += `<span class="extra">і трохи ${esc(ex.more || ex.name)}</span>`;
+    if (t.expert && S.mode === 'simple') html += '<span class="lvl">Для знавців</span>';
+    html += '</div>';
+    if (notes) html += `<ul class="notes" aria-label="Смаки">${notes}</ul>`;
+    if (!t.tastes.size) html += '<p class="match">Опис смаку готується</p>';
+    else if (n > 1) html += `<p class="match">${r.m} з ${n} ${plural(n, 'смаку', 'смаків', 'смаків')}</p>`;
+    const price = t.packs.length > 1 ? `від ${t.minPrice} грн` : `${t.minPrice} грн`;
+    html += `<div class="buy"><span class="price">${price}</span><button type="button" class="btn btn-outline" data-act="toggle" aria-expanded="${open}" aria-controls="body-${esc(t.sku)}" aria-describedby="name-${esc(t.sku)}">${open ? 'Згорнути' : 'Обрати'}</button></div>`;
+    if (open) {
+      const p = chosenPack(t);
+      html += `<div class="tea-body" id="body-${esc(t.sku)}"><fieldset class="packs"><legend>Фасування</legend>` +
+        t.packs.map(q => `<label class="pack"><input type="radio" name="pack-${esc(t.sku)}" value="${q.grams}"${q === p ? ' checked' : ''}><span>${esc(packLabel(q))} · ${q.price} грн</span></label>`).join('') +
+        `</fieldset><p class="brew" data-brew>${brewText(p)}</p>` +
+        `<a class="btn btn-primary order" data-act="order" href="${esc(orderHref(t, p))}" target="_blank" rel="noopener">Замовити</a>` +
+        `<p class="micro">${CONFIG.orderTelegram ? 'Відкриється Telegram із готовим повідомленням' : 'Відкриється Telegram, текст замовлення скопіюється: встав його в чат'}</p></div>`;
+    }
+    return html + '</article>';
+  }
+
+  function renderResults() {
+    const box = $('#results'), title = $('#resultsTitle');
+    if (M.failed) {
+      title.textContent = 'Чаї в наявності';
+      box.innerHTML = `<p class="error">Не вдалося завантажити чаї. Онови сторінку або <a href="${esc(CONFIG.questionsTelegram)}" target="_blank" rel="noopener">напиши нам у Telegram</a>.</p>`;
+      return;
+    }
+    if (!M.loaded) return;
+    const rows = S.rows, n = S.sel.length;
+    title.textContent = `Знайдено ${rows.length} ${teasWord(rows.length)}`;
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty"><span class="glyph" aria-hidden="true">静</span><p>Тут поки тихо. Прибери один із фільтрів</p><button type="button" class="btn btn-outline" data-act="reset">Скинути все</button></div>';
+      return;
+    }
+    if (n > 1) {
+      const full = rows.filter(r => r.m === n), part = rows.filter(r => r.m < n);
+      box.innerHTML = (full.length ? '<h3 class="group-title">Збіглися всі смаки</h3>' + full.map(cardHTML).join('') : '') +
+        (part.length ? '<h3 class="group-title">Збіглися частково</h3>' + part.map(cardHTML).join('') : '');
+    } else {
+      box.innerHTML = rows.map(cardHTML).join('');
+    }
+  }
+
+  function rerenderCard(sku) {
+    const el = $(`#results .tea[data-sku="${CSS.escape(sku)}"]`);
+    const r = S.rows.find(x => x.t.sku === sku);
+    if (!el || !r) return null;
+    el.insertAdjacentHTML('afterend', cardHTML(r));
+    const fresh = el.nextElementSibling;
+    el.remove();
+    return fresh;
+  }
+  function toggleCard(sku) {
+    const prev = S.open;
+    S.open = prev === sku ? null : sku;
+    if (prev && prev !== sku) rerenderCard(prev);
+    const el = rerenderCard(sku);
+    if (el) {
+      const b = $('[data-act="toggle"]', el);
+      if (b) b.focus({ preventScroll: true });
+      if (S.open) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > window.innerHeight - 70 || r.top < 0) el.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        const t = M.teas.find(x => x.sku === sku);
+        track('tea_open', { sku, name: t ? t.name : '' });
+      }
+    }
+    paintProfile();
+  }
+
+  /* ================= Оновлення сторінки ================= */
+  function captureFocus() {
+    const a = document.activeElement;
+    if (!a || !a.closest) return null;
+    const k = a.closest('[data-key]');
+    const zoneEl = a.closest('#wheel') || a.closest('[data-zone]');
+    if (!k || !zoneEl) return null;
+    return { key: k.dataset.key, zone: zoneEl.id === 'wheel' ? 'wheel' : zoneEl.dataset.zone };
+  }
+  function restoreFocus(f) {
+    if (!f) return;
+    const scope = f.zone === 'wheel' ? $('#wheel') : $(`[data-zone="${f.zone}"]`);
+    const el = scope && $(f.zone === 'wheel' ? `.seg[role="button"][data-key="${f.key}"]` : `[data-key="${f.key}"]`, scope);
+    if (!el) return;
+    if (f.zone === 'wheel') {
+      $$(`.seg[data-ring="${el.dataset.ring}"]`, scope).forEach(x => x.setAttribute('tabindex', '-1'));
+      el.setAttribute('tabindex', '0');
+    }
+    el.focus({ preventScroll: true });
+  }
+  function paintModes(v) {
+    const nSimple = v.sectors.length;
+    const nExpert = M.sectors.reduce((a, s) => a + s.notes.filter(shownKey).length, 0) + v.palate.reduce((a, x) => a + x.ids.length, 0);
+    [['simple', nSimple], ['expert', nExpert]].forEach(([mode, n]) => {
+      const b = $(`.mode[data-mode="${mode}"]`);
+      const nEl = b && $('.m-n', b);
+      if (!nEl) return;
+      nEl.firstChild.nodeValue = String(n);
+      $('.m-unit', nEl).textContent = ' ' + plural(n, 'смак', 'смаки', 'смаків');
+    });
+  }
+
+  function buildTypes() {
+    const sec = $('#typesSec'), box = $('#types');
+    if (!M.loaded) { sec.hidden = true; return; }
+    const a = document.activeElement, had = a && a.closest && a.closest('#types');
+    const hadKey = had ? (a.dataset.vyd != null ? 'vyd:' + a.dataset.vyd : 'gaba') : null;
+    const cnt = new Map();
+    M.teas.forEach(t => { if (byStan(t) && byGaba(t)) cnt.set(t.type, (cnt.get(t.type) || 0) + 1); });
+    const keys = Array.from(new Set(M.teas.map(t => t.type).concat(S.types)))
+      .filter(k => (cnt.get(k) || 0) > 0 || S.types.includes(k))
+      .sort((x, y) => {
+        const i = TYPE_ORDER.indexOf(x), j = TYPE_ORDER.indexOf(y);
+        return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || typeName(x).localeCompare(typeName(y), 'uk');
+      });
+    const nGaba = M.teas.filter(t => byStan(t) && byType(t) && t.gaba).length;
+    let html = keys.map(k => {
+      const n = cnt.get(k) || 0, on = S.types.includes(k);
+      return `<button type="button" class="chip tchip" data-vyd="${esc(k)}" aria-pressed="${on}" aria-label="вид: ${esc(typeName(k))}, ${n} ${teasWord(n)}"><span class="dot" style="background:${TYPE_DOTS[k] || 'transparent'}" aria-hidden="true"></span><span class="t">${esc(typeName(k))}</span><span class="n">${n}</span></button>`;
+    }).join('');
+    if (nGaba > 0 || S.gaba) html += `${keys.length ? '<span class="gsep" aria-hidden="true"></span>' : ''}<button type="button" class="chip tchip gchip" data-gaba aria-pressed="${S.gaba}" aria-label="лише GABA, ${nGaba} ${teasWord(nGaba)}"><span class="t">GABA</span><span class="n">${nGaba}</span></button>`;
+    box.innerHTML = html;
+    sec.hidden = !html;
+    if (hadKey) {
+      const el = hadKey === 'gaba' ? $('[data-gaba]', box) : $$('[data-vyd]', box).find(b => 'vyd:' + b.dataset.vyd === hadKey);
+      (el || $('button', box) || $('#resultsTitle')).focus({ preventScroll: true });
+    }
+  }
+  function toggleType(k) {
+    const i = S.types.indexOf(k);
+    if (i >= 0) S.types.splice(i, 1); else S.types.push(k);
+    track('type_select', { type: k, name: typeName(k), selected: i < 0 });
+    update();
+  }
+  function toggleGaba() {
+    S.gaba = !S.gaba;
+    track('gaba_select', { selected: S.gaba });
+    update();
+  }
+
+  function update(opts) {
+    const o = opts || {};
+    const p = pool();
+    S.counts = countMap(p);
+    S.rows = M.loaded ? computeRows(p) : [];
+    if (S.open && !S.rows.some(r => r.t.sku === S.open)) S.open = null;
+    $$('.state').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stan === S.stan)));
+    $$('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
+    buildTypes();
+    const v = visibleLayout();
+    if (S.panel && !v.sectors.some(x => x.s.key === S.panel)) S.panel = null;
+    if (o.rebuild || layoutSig(v) !== W.sig) {
+      const f = captureFocus(), svg = $('#wheel');
+      const fade = !!W.sig && M.loaded && !reduceMotion.matches;
+      if (fade) svg.classList.add('swap');
+      buildWheel(v); buildPanel(v); buildPalate(v); buildTasteList(v);
+      if (fade) requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('swap')));
+      restoreFocus(f);
+    } else {
+      paintWheel();
+      if (o.panel) buildPanel(v);
+    }
+    paintModes(v);
+    paintChips();
+    if (o.list !== false) renderResults();
+    const focusChosen = document.activeElement && document.activeElement.closest('#chosen');
+    buildChosen();
+    if (focusChosen) { const f = $('#chosen button'); (f || $('#resultsTitle')).focus({ preventScroll: true }); }
+    $('#wheelHint').textContent = M.loaded && !v.sectors.length ? 'Для цього стану ще немає описів смаку. Чаї — у списку нижче.'
+      : S.mode === 'simple'
+      ? 'Торкнися смаку, щоб звузити список. Можна кілька.'
+      : (W.geo && W.geo.wide ? 'Торкнися ноти на колі або сектора, щоб відкрити його ноти.' : 'Торкнися сектора, щоб відкрити його ноти.');
+    syncURL();
+    stickyCheck();
+    if (M.loaded) announce(`Знайдено ${S.rows.length} ${teasWord(S.rows.length)}`);
+  }
+
+  let announceTimer = 0;
+  function announce(text) {
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => { $('#announce').textContent = text; }, 700);
+  }
+
+  /* ================= Дії ================= */
+  function toggleKey(key) {
+    const i = S.sel.indexOf(key);
+    let on;
+    if (i >= 0) { S.sel.splice(i, 1); on = false; }
+    else {
+      if (isSector(key)) S.sel = S.sel.filter(k => !M.sectorByKey.get(key).notes.includes(k));
+      else {
+        const c = M.cards.get(key);
+        if (c && c.kind === 'aroma') S.sel = S.sel.filter(k => k !== c.sector);
+      }
+      S.sel.push(key); on = true;
+    }
+    track('taste_select', { taste: key, name: nameOf(key), selected: on, mode: S.mode === 'expert' ? 'znavtsi' : 'znaiomstvo' });
+    update();
+  }
+  function isOff(key) { return M.loaded && !(S.counts.get(key) > 0) && !S.sel.includes(key); }
+  function onKey(key, el) {
+    if (isOff(key)) { showTip(el, nameOf(key), isSector(key) ? 'Поки немає чаю з цими смаками' : 'Поки немає чаю з цією нотою'); return; }
+    hideTip();
+    toggleKey(key);
+  }
+  function setStan(key) {
+    S.stan = S.stan === key ? null : key;
+    track('state_select', { state: S.stan || 'none' });
+    update();
+  }
+  function setMode(mode) {
+    if (S.mode === mode) return;
+    S.mode = mode;
+    if (mode === 'simple') { // ноти стають своїми секторами
+      const next = [];
+      S.sel.forEach(k => {
+        const c = M.cards.get(k);
+        const v = c && c.kind === 'aroma' ? c.sector : k;
+        if (!next.includes(v)) next.push(v);
+      });
+      S.sel = next;
+      S.panel = null;
+    }
+    track('mode_switch', { mode: mode === 'expert' ? 'znavtsi' : 'znaiomstvo' });
+    update({ rebuild: true });
+  }
+  function openPanel(key) {
+    S.panel = S.panel === key ? null : key;
+    update({ list: false, panel: true });
+    if (S.panel) {
+      const p = $('#panel');
+      const r = p.getBoundingClientRect();
+      if (r.bottom > window.innerHeight) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    }
+  }
+  function resetAll() {
+    S.sel = []; S.stan = null; S.types = []; S.gaba = false; S.open = null;
+    track('state_select', { state: 'none' });
+    update();
+  }
+
+  /* ================= Підказка нот ================= */
+  let tipTimer = 0;
+  function hintText(key) {
+    if (isSector(key)) return M.sectorByKey.get(key).notes.map(id => M.cards.get(id).name).join(', ');
+    return (M.cards.get(key) || {}).hint || '';
+  }
+  function showTip(el, title, text) {
+    const tip = $('#tip');
+    clearTimeout(tipTimer);
+    tip.innerHTML = `<b>${esc(title)}</b>${esc(text)}`;
+    tip.dataset.kind = 'hint';
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+    let x = r.left + r.width / 2 - tr.width / 2, y = r.top - tr.height - 8;
+    if (y < 8) y = r.bottom + 8;
+    x = Math.max(8, Math.min(x, window.innerWidth - tr.width - 8));
+    y = Math.max(8, Math.min(y, window.innerHeight - tr.height - 8));
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tipTimer = setTimeout(hideTip, 3500);
+  }
+  function hideTip() { clearTimeout(tipTimer); const tip = $('#tip'); if (tip) tip.hidden = true; }
+  function toast(text) {
+    const tip = $('#tip');
+    clearTimeout(tipTimer);
+    tip.innerHTML = esc(text);
+    tip.dataset.kind = 'toast';
+    tip.hidden = false;
+    const tr = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, (window.innerWidth - tr.width) / 2) + 'px';
+    tip.style.top = (window.innerHeight - tr.height - 76) + 'px';
+    tipTimer = setTimeout(hideTip, 3500);
+  }
+
+  let press = null, suppressClick = false, hoverTimer = 0;
+  function keyTarget(e) {
+    const el = e.target.closest('[data-key]');
+    if (!el || el.classList.contains('tick')) return null;
+    return el;
+  }
+  document.addEventListener('pointerdown', e => {
+    suppressClick = false;
+    const el = keyTarget(e);
+    if (!el) { hideTip(); return; }
+    press = { el, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+      suppressClick = true;
+      showTip(el, nameOf(el.dataset.key), isOff(el.dataset.key) ? (isSector(el.dataset.key) ? 'Поки немає чаю з цими смаками' : 'Поки немає чаю з цією нотою') : hintText(el.dataset.key));
+    }, 500) };
+  });
+  const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
+  document.addEventListener('pointerup', cancelPress);
+  document.addEventListener('pointercancel', cancelPress);
+  document.addEventListener('pointermove', e => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) cancelPress();
+  });
+  document.addEventListener('contextmenu', e => { if (keyTarget(e)) e.preventDefault(); });
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const el = keyTarget(e);
+    clearTimeout(hoverTimer);
+    if (!el) return;
+    hoverTimer = setTimeout(() => showTip(el, nameOf(el.dataset.key), hintText(el.dataset.key)), 450);
+  });
+  document.addEventListener('pointerout', e => {
+    if (e.pointerType !== 'mouse') return;
+    const el = keyTarget(e);
+    if (el && !el.contains(e.relatedTarget)) { clearTimeout(hoverTimer); hideTip(); }
+  });
+  window.addEventListener('scroll', () => { const tip = $('#tip'); if (!tip.hidden && tip.dataset.kind === 'hint') hideTip(); }, { passive: true });
+
+  /* ================= Події ================= */
+  document.addEventListener('click', e => {
+    if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+    const t = e.target;
+    const seg = t.closest('#wheel .seg[role="button"]');
+    if (seg) { onSeg(seg); return; }
+    const tick = t.closest('#wheel .tick');
+    if (tick) { const c = M.cards.get(tick.dataset.key); const g = c && $(`#wheel .seg.sec[data-key="${c.sector}"]`); if (g) onSeg(g); return; }
+    const st = t.closest('.state');
+    if (st) { setStan(st.dataset.stan); return; }
+    const ty = t.closest('#types [data-vyd]');
+    if (ty) { toggleType(ty.dataset.vyd); return; }
+    if (t.closest('#types [data-gaba]')) { toggleGaba(); return; }
+    const md = t.closest('.mode');
+    if (md) { setMode(md.dataset.mode); return; }
+    const chip = t.closest('button.chip[data-key]');
+    if (chip) { onKey(chip.dataset.key, chip); return; }
+    const rm = t.closest('[data-remove]');
+    if (rm) {
+      const k = rm.dataset.remove;
+      if (k === 'stan') { S.stan = null; track('state_select', { state: 'none' }); update(); }
+      else if (k === 'gaba') toggleGaba();
+      else if (k.startsWith('vyd:')) toggleType(k.slice(4));
+      else toggleKey(k);
+      return;
+    }
+    const act = t.closest('[data-act]');
+    if (act) {
+      const a = act.dataset.act;
+      if (a === 'reset') { resetAll(); return; }
+      if (a === 'close-panel') { const k = S.panel; openPanel(k); const g = $(`#wheel .seg.sec[data-key="${k}"]`); if (g) g.focus({ preventScroll: true }); return; }
+      if (a === 'toggle') { toggleCard(act.closest('.tea').dataset.sku); return; }
+      if (a === 'order') { onOrder(act); return; }
+    }
+    if (t.closest('#listToggle')) { S.listOpen = !S.listOpen; buildTasteList(); paintChips(); return; }
+    if (t.closest('#stickyShow')) { const h = $('#resultsTitle'); h.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); return; }
+    const card = t.closest('#results .tea');
+    if (card && !card.classList.contains('open') && !t.closest('a, button, input, label')) toggleCard(card.dataset.sku);
+  });
+
+  function onSeg(g) {
+    const k = g.dataset.key;
+    if (isOff(k)) { showTip(g, nameOf(k), isSector(k) ? 'Поки немає чаю з цими смаками' : 'Поки немає чаю з цією нотою'); return; }
+    hideTip();
+    if (g.dataset.ring === 'sec' && S.mode === 'expert') openPanel(k);
+    else toggleKey(k);
+  }
+
+  document.addEventListener('change', e => {
+    const inp = e.target.closest('.pack input');
+    if (!inp) return;
+    const card = inp.closest('.tea'), sku = card.dataset.sku;
+    const t = M.teas.find(x => x.sku === sku);
+    S.packs[sku] = Number(inp.value);
+    const p = chosenPack(t);
+    $('[data-brew]', card).textContent = brewText(p);
+    $('[data-act="order"]', card).setAttribute('href', orderHref(t, p));
+  });
+
+  function onOrder(a) {
+    const sku = a.closest('.tea').dataset.sku, t = M.teas.find(x => x.sku === sku), p = chosenPack(t);
+    track('order_click', { sku, name: t.name, grams: p.grams, price: p.price });
+    if (!CONFIG.orderTelegram) {
+      const text = orderText(t, p);
+      try {
+        navigator.clipboard.writeText(text).then(() => toast('Текст замовлення скопійовано. Встав його в чат.'), () => toast(text));
+      } catch (err) { toast(text); }
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { hideTip(); if (S.panel && document.activeElement && document.activeElement.closest('#panel')) { const k = S.panel; openPanel(k); const g = $(`#wheel .seg.sec[data-key="${k}"]`); if (g) g.focus(); } return; }
+    const g = e.target.closest && e.target.closest('#wheel .seg[role="button"]');
+    if (!g) return;
+    const list = $$(`#wheel .seg[data-ring="${g.dataset.ring}"]`);
+    const i = list.indexOf(g);
+    let j = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % list.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + list.length) % list.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = list.length - 1;
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSeg(g); return; }
+    if (j == null) return;
+    e.preventDefault();
+    list.forEach(x => x.setAttribute('tabindex', '-1'));
+    list[j].setAttribute('tabindex', '0');
+    list[j].focus();
+  });
+  document.addEventListener('focusin', e => {
+    const g = e.target.closest && e.target.closest('#wheel .seg[role="button"]');
+    const f = $('#ovFocus'), fi = $('#ovFocusIn');
+    if (!f) return;
+    let visible = false;
+    try { visible = g && g.matches(':focus-visible'); } catch (err) { visible = !!g; }
+    const d = visible ? segPath(g) : '';
+    f.setAttribute('d', d); fi.setAttribute('d', d);
+  });
+  document.addEventListener('focusout', e => {
+    if (e.target.closest && e.target.closest('#wheel')) { const f = $('#ovFocus'), fi = $('#ovFocusIn'); if (f) { f.setAttribute('d', ''); fi.setAttribute('d', ''); } }
+  });
+
+  /* ================= Закріплена кнопка «Показати N чаїв» ================= */
+  let stickyRaf = 0;
+  function stickyCheck() {
+    cancelAnimationFrame(stickyRaf);
+    stickyRaf = requestAnimationFrame(() => {
+      const b = $('#stickyShow'), h = $('#resultsTitle');
+      const active = M.loaded && (S.stan || S.sel.length || S.types.length || S.gaba) && window.innerWidth < 960;
+      const below = h.getBoundingClientRect().top > window.innerHeight - 64;
+      b.hidden = !(active && below);
+      if (!b.hidden) b.textContent = `Показати ${S.rows.length} ${teasWord(S.rows.length)}`;
+    });
+  }
+  window.addEventListener('scroll', stickyCheck, { passive: true });
+  window.addEventListener('resize', stickyCheck);
+
+  /* ================= Адреса сторінки ================= */
+  function readURL() {
+    let q;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { return; }
+    const st = (q.get('stan') || '').toLowerCase();
+    if (M.stateByKey.has(st)) S.stan = st;
+    if ((q.get('rezhym') || '').toLowerCase() === 'znavtsi') S.mode = 'expert';
+    S.types = Array.from(new Set(toList(q.get('vyd'))));
+    S.gaba = q.get('gaba') === '1';
+    const keys = toList(q.get('smaky')).filter(k => isSector(k) || M.cards.has(k));
+    keys.forEach(k => {
+      let v = k;
+      const c = M.cards.get(k);
+      if (S.mode === 'simple' && c && c.kind === 'aroma') v = c.sector;
+      if (!S.sel.includes(v)) S.sel.push(v);
+    });
+    if (S.mode === 'expert') S.sel = S.sel.filter(k => !(M.cards.has(k) && S.sel.includes(M.cards.get(k).sector)));
+  }
+  function syncURL() {
+    const parts = [];
+    if (S.stan) parts.push('stan=' + S.stan);
+    if (S.types.length) parts.push('vyd=' + S.types.map(encodeURIComponent).join(','));
+    if (S.gaba) parts.push('gaba=1');
+    if (S.mode === 'expert') parts.push('rezhym=znavtsi');
+    if (S.sel.length) parts.push('smaky=' + S.sel.join(','));
+    const qs = parts.length ? '?' + parts.join('&') : '';
+    try {
+      if (window.location.search !== qs) window.history.replaceState(null, '', window.location.pathname + qs + window.location.hash);
+    } catch (e) { /* у вбудованих переглядачах адресу можна не змінювати */ }
+  }
+
+  /* ================= Аналітика ================= */
+  function track(event, params) {
+    try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event }, params || {})); } catch (e) { /* без аналітики */ }
+    if (event === 'order_click' && typeof window.fbq === 'function') {
+      try { window.fbq('track', 'Lead', { content_name: params.name, content_ids: [params.sku], value: params.price, currency: 'UAH' }); } catch (e) { /* без пікселя */ }
+    }
+  }
+
+  /* ================= Завантаження ================= */
+  async function getJSON(url) {
+    // без особливих налаштувань: для своїх файлів браузер іде з тими самими правами, що й сторінка,
+    // а на чужий домен (Apps Script) кукі й так не надсилає
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  // Дані, вкладені в сторінку (<script type="application/json" id="…">), — для перегляду без запитів
+  function inlineJSON(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    try { return JSON.parse(el.textContent); } catch (e) { return null; }
+  }
+  async function loadTeas() {
+    const inline = inlineJSON('wheel-teas');
+    if (inline) return inline;
+    const key = 'sensetea-wheel:' + CONFIG.dataUrl;
+    try {
+      const c = JSON.parse(window.sessionStorage.getItem(key) || 'null');
+      if (c && Date.now() - c.t < CONFIG.cacheMinutes * 60000) return c.d;
+    } catch (e) { /* без кешу */ }
+    const d = await getJSON(CONFIG.dataUrl);
+    try { window.sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch (e) { /* без кешу */ }
+    return d;
+  }
+
+  function buildHints() {
+    const box = $('#hints');
+    box.innerHTML = M.sectors.map(s => `<span id="hint-${s.key}">${esc(hintText(s.key))}</span>`).join('') +
+      Array.from(M.cards.values()).map(c => `<span id="hint-${c.key}">${esc(c.hint || '')}</span>`).join('');
+  }
+
+  function scene() {
+    const c = $('.crane');
+    if (!c || reduceMotion.matches) return;
+    const fly = () => { if (!document.hidden) c.classList.add('go'); else setTimeout(fly, 5000); };
+    c.addEventListener('animationend', e => {
+      if (e.animationName !== 'fly') return;
+      c.classList.remove('go');
+      setTimeout(fly, 20000 + Math.random() * 20000);
+    });
+    setTimeout(fly, 2500);
+  }
+
+  function frameHeight() {
+    if (window.parent === window || typeof ResizeObserver === 'undefined') return;
+    let last = 0;
+    new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      if (Math.abs(h - last) < 2) return;
+      last = h;
+      try { window.parent.postMessage({ type: 'sensetea-wheel:height', height: h }, '*'); } catch (e) { /* без батьківської сторінки */ }
+    }).observe(document.body);
+  }
+
+  async function init() {
+    $('#askLink').href = CONFIG.questionsTelegram;
+    if (CONFIG.demoNote) { const n = $('#demoNote'); n.textContent = CONFIG.demoNote; n.hidden = false; }
+    scene();
+    frameHeight();
+    try {
+      setupModel(inlineJSON('wheel-cards') || await getJSON(CONFIG.cardsUrl));
+    } catch (e) {
+      M.failed = true;
+      renderResults();
+      return;
+    }
+    readURL();
+    buildHints();
+    update({ list: false, rebuild: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      let lastW = $('#wheelBox').clientWidth, raf = 0;
+      new ResizeObserver(() => {
+        const w = $('#wheelBox').clientWidth;
+        if (Math.abs(w - lastW) < 2) return;
+        lastW = w;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => { buildWheel(); });
+      }).observe($('#wheelBox'));
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildWheel());
+    try {
+      const d = await loadTeas();
+      const list = Array.isArray(d) ? d : (d.teas || d.items || d.data || []);
+      M.teas = list.map(normTea).filter(t => t.sku && t.packs.length);
+      M.loaded = true;
+    } catch (e) {
+      M.failed = true;
+    }
+    update();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

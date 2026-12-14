@@ -1,0 +1,241 @@
+/* SenseTea — колесо смаків.
+   Кольори, шрифти, радіуси й компоненти взято з дизайн-системи SenseTea (tokens.css, components/bundle.css):
+   тло moloko, картки surface-card з рамкою surface-line, печатка стану puer, чипи Atlas, кнопки primary/outline/dark/soft. */
+
+@font-face { font-family: "Onest"; src: url("fonts/Onest-SenseTea.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Philosopher"; src: url("fonts/Philosopher-Bold-SenseTea.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Zen Antique"; src: url("fonts/ZenAntique-SenseTea.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Ma Shan Zheng"; src: url("fonts/MaShanZheng-SenseTea.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+
+:root {
+  --moloko: #f3ebdd; --svitlyi: #e9d6b8; --nastii: #d6ae72; --zoloto: #c08f37;
+  --dianhong: #8c3b24; --shavliia: #87916b; --puer: #2b1d16;
+  --t82: #2b1d16d1; --t68: #2b1d16ad; --t60: #2b1d1699; --on-dark: rgba(243, 235, 221, .8);
+  --card: #fffdf8; --atlas: #f7f1e6; --line: #e2d3bc; --muted: #eee6d9; --sep: #fbf7f0;
+  --display: "Philosopher", "Trebuchet MS", "Segoe UI", sans-serif;
+  --text: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cjk: "Zen Antique", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --brush: "Ma Shan Zheng", "Zen Antique", "Noto Serif SC", serif;
+  --pad: 16px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+body { margin: 0; background: var(--moloko); color: var(--puer); font: 400 17px/1.5 var(--text); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+button { font: inherit; color: inherit; }
+img { max-width: 100%; }
+:focus-visible { outline: 2px solid var(--puer); outline-offset: 2px; }
+::selection { background: var(--nastii); color: var(--puer); }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---- Шапка і сцена ---- */
+.hero { position: relative; overflow: hidden; padding: 20px 0 40px; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-in { position: relative; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
+.coin { display: block; width: 72px; height: 72px; }
+.hero h1 { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); }
+.lead { margin: 0; max-width: 30em; font-size: 17px; line-height: 26px; color: var(--t82); }
+.bamboo { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 8s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
+.crane { opacity: 0; }
+.crane.go { opacity: 1; }
+.crane.go .crane-fly { animation: fly 18s linear; }
+@keyframes fly { from { transform: translate(0, 0); } to { transform: translate(1460px, -36px); } }
+.wing { transform-box: fill-box; animation: flap 1s ease-in-out infinite alternate; }
+.wing-up { transform-origin: 50% 100%; }
+.wing-down { transform-origin: 50% 0; }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.3); } }
+
+/* ---- Сітка сторінки ---- */
+.wrap { max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
+.label { margin: 0 0 8px; font-weight: 600; font-size: 17px; line-height: 24px; color: var(--puer); }
+
+/* ---- Фільтр станів: печатка StateBadge (тиха, puer) ---- */
+.states { margin: 0 0 20px; }
+.state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 44px; padding: 12px; text-align: left; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s ease, color .18s ease; }
+.seal { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.mark { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 3px; background: var(--puer); color: var(--moloko); font: 400 24px/1 var(--cjk); }
+.word { font: 700 21px/24px var(--display); }
+.line { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.state[aria-pressed="true"] { background: var(--puer); border-color: var(--puer); color: var(--moloko); }
+.state[aria-pressed="true"] .mark { background: var(--moloko); color: var(--puer); }
+.state[aria-pressed="true"] .line { color: var(--on-dark); }
+
+/* ---- Перемикач режиму: активна dark, неактивна soft ---- */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--svitlyi); border-radius: 4px; }
+.mode { min-height: 46px; padding: 4px 8px; border: 0; border-radius: 3px; background: transparent; color: var(--puer); font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; touch-action: manipulation; }
+.mode[aria-pressed="true"] { background: var(--puer); color: var(--moloko); }
+.mode { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.m-sep { display: none; }
+.m-n { font-size: 13px; line-height: 16px; font-weight: 500; opacity: .85; }
+@media (max-width: 359px) { .mode { font-size: 14px; } }
+@media (min-width: 480px) {
+  .mode { display: block; }
+  .m-sep { display: inline; }
+  .m-n { font-size: inherit; line-height: inherit; font-weight: inherit; opacity: 1; }
+  .m-unit { display: none; }
+}
+
+/* ---- Колесо ---- */
+/* Колесо займає всю ширину колонки; обмежує його лише висота екрана, щоб коло було видно цілим */
+.wheel-box { width: 100%; max-width: min(100%, max(320px, calc(100vh - 96px))); margin: 0 auto; }
+#wheel.swap { opacity: 0; transition: none; }
+#wheel { transition: opacity .22s ease; }
+#wheel { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.chip, .state, .mode { -webkit-touch-callout: none; }
+.seg { cursor: pointer; outline: none; }
+.seg .fill { stroke: var(--sep); stroke-width: 1.5; transition: fill .18s ease; }
+.seg text { fill: var(--puer); pointer-events: none; }
+.seg .lbl { font-family: var(--text); font-weight: 500; }
+.seg .cnt { font-family: var(--text); font-weight: 600; fill: var(--t82); }
+.seg.on .fill { fill: var(--puer); }
+.seg.on text { fill: var(--moloko); }
+.seg.on .cnt { fill: var(--on-dark); }
+.seg.off { cursor: default; }
+.seg.off .fill { fill: var(--muted); }
+.seg.off .lbl { fill: var(--t60); }
+.seg.off .cnt { visibility: hidden; }
+.seg .pdot { fill: var(--puer); visibility: hidden; }
+.seg.part .pdot { visibility: visible; }
+.seg.on .pdot { fill: var(--moloko); }
+.tick { cursor: pointer; }
+.hub { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.hub-n { font: 700 26px var(--display); fill: var(--puer); }
+.hub-w { font: 500 12px var(--text); fill: var(--t82); }
+.ov { fill: none; pointer-events: none; }
+.ov-focus { stroke: var(--puer); stroke-width: 3; }
+.ov-focus-in { stroke: var(--moloko); stroke-width: 1.5; }
+.ov-panel { stroke: var(--puer); stroke-width: 2.5; }
+.ov-hl { stroke: var(--puer); stroke-width: 2; stroke-dasharray: 4 3; }
+.wheel-hint { margin: 12px auto 0; text-align: center; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--t82); }
+
+/* ---- Чипи (Chip з «Атласу смаків») ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; color: var(--puer); font: 500 16px/20px var(--text); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s ease, color .18s ease; }
+.chip .n { font-weight: 600; font-size: 14px; color: var(--t82); }
+.chip .n:empty { display: none; }
+.chip[aria-pressed="true"] { background: var(--puer); border-color: var(--puer); color: var(--moloko); }
+.chip[aria-pressed="true"] .n { color: var(--on-dark); }
+.chip[aria-disabled="true"] { opacity: .5; cursor: default; }
+.chip-whole { font-weight: 600; }
+
+/* ---- Фільтр видів чаю і позначка GABA ---- */
+.types { margin: 0 0 24px; }
+.types[hidden] { display: none; }
+.tchip .dot { width: 12px; height: 12px; }
+.tchip[aria-pressed="true"] .dot { box-shadow: 0 0 0 1px var(--moloko); }
+.gchip .t { font: 700 16px/20px var(--display); letter-spacing: .02em; }
+.gsep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--nastii); }
+
+/* ---- Панель нот сектора і блок «Смак і тіло» ---- */
+.panel, .palate, .taste-list { margin: 16px 0 0; }
+.panel { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.panel-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.panel-head h3, .palate h3 { margin: 0; font: 700 24px/28px var(--display); }
+.cap { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.x { margin-left: auto; width: 44px; height: 44px; flex: none; border: 0; border-radius: 4px; background: transparent; font-size: 24px; line-height: 1; cursor: pointer; }
+.palate { margin-top: 24px; }
+.pgroup { margin-top: 12px; }
+.pgroup .cap { display: block; margin-bottom: 8px; }
+.tl-group { margin-top: 16px; }
+.tl-group:first-child { margin-top: 0; }
+.tl-title { display: block; margin: 0 0 8px; font: 700 20px/24px var(--display); }
+.linkbtn { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--puer); font-weight: 500; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---- Вибране ---- */
+.chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 28px 0 0; }
+.chosen .cap { width: 100%; }
+.rm { background: var(--puer); border-color: var(--puer); color: var(--moloko); }
+.rm .mark { width: 24px; height: 24px; font-size: 16px; background: var(--moloko); color: var(--puer); }
+.rm .xx { font-size: 18px; line-height: 1; }
+.reset { display: inline; margin: 0; padding: 0 8px; }
+
+/* ---- Список чаїв ---- */
+.results-title { margin: 24px 0 0; font: 700 28px/32px var(--display); outline: none; }
+.demo-note { margin: 6px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t68); }
+.loading, .error { margin: 16px 0 0; color: var(--t82); }
+.error a { color: var(--puer); }
+.group-title { margin: 24px 0 0; font: 600 15px/20px var(--text); color: var(--t82); }
+.tea { margin-top: 12px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.tea.open { cursor: default; }
+.gaba { display: inline-flex; align-items: center; height: 28px; margin-bottom: 8px; padding: 0 10px; border-radius: 3px; background: var(--puer); color: var(--moloko); font: 700 16px/18px var(--display); letter-spacing: .02em; }
+.tea-name { margin: 0; font: 700 23px/27px var(--display); }
+.meta { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.dot { width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(43, 29, 22, .18); }
+.tstate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
+.seal-sm { gap: 8px; }
+.seal-sm .mark { width: 28px; height: 28px; font-size: 19px; }
+.seal-sm .word { font-size: 18px; line-height: 20px; }
+.extra { font-size: 15px; line-height: 20px; color: var(--t82); }
+.lvl { padding: 2px 8px; border: 1px solid var(--svitlyi); border-radius: 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--t82); }
+.notes { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.note { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; font-size: 15px; font-weight: 500; }
+.note.hit { background: var(--puer); border-color: var(--puer); color: var(--moloko); }
+.match { margin: 10px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.price { font: 700 23px/26px var(--display); color: var(--dianhong); }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 18px; border: 1px solid transparent; border-radius: 4px; font: 600 17px/20px var(--text); text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.btn-outline { background: transparent; border-color: var(--puer); color: var(--puer); }
+.btn-dark { background: var(--puer); border-color: var(--puer); color: var(--moloko); }
+.btn-primary { background: var(--dianhong); border-color: var(--dianhong); color: var(--moloko); }
+.tea-body { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.packs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.packs legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.pack { position: relative; display: inline-flex; }
+.pack input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pack span { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; font-size: 16px; font-weight: 500; white-space: nowrap; }
+.pack input:checked + span { background: var(--puer); border-color: var(--puer); color: var(--moloko); }
+.pack input:focus-visible + span { outline: 2px solid var(--puer); outline-offset: 2px; }
+.brew { margin: 12px 0 0; font-size: 16px; line-height: 24px; color: var(--t82); }
+.order { width: 100%; margin-top: 16px; }
+.micro { margin: 8px 0 0; text-align: center; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.empty { margin-top: 16px; padding: 28px 16px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.empty .glyph { display: block; margin-bottom: 8px; font: 400 64px/1 var(--brush); color: var(--dianhong); }
+.empty p { margin: 0 0 16px; color: var(--t82); }
+
+/* ---- Підвал ---- */
+.foot { max-width: 1400px; margin: 48px auto 0; padding: 0 var(--pad) 104px; }
+.foot-card { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px; background: var(--svitlyi); border-radius: 8px; }
+.foot-q { margin: 0; font: 700 24px/30px var(--display); }
+.fine { margin: 12px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+
+/* ---- Закріплена кнопка, підказка ---- */
+.sticky-show { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(420px, calc(100% - 32px)); height: 48px; transform: translateX(-50%); border: 0; border-radius: 4px; background: var(--puer); color: var(--moloko); font: 600 16px/20px var(--text); cursor: pointer; touch-action: manipulation; box-shadow: 0 0 0 4px var(--moloko); }
+.sticky-show[hidden] { display: none; }
+.tip { position: fixed; z-index: 30; max-width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 4px; background: var(--puer); color: var(--moloko); font-size: 15px; line-height: 21px; pointer-events: none; }
+.tip b { display: block; margin-bottom: 2px; font: 700 18px/22px var(--display); }
+.tip[hidden] { display: none; }
+
+@media (min-width: 600px) {
+  .order { width: auto; }
+  .micro { text-align: left; }
+}
+@media (min-width: 768px) {
+  :root { --pad: 32px; }
+  .hero { padding: 28px 0 52px; }
+  .hero h1 { font-size: 48px; }
+  .lead { font-size: 20px; line-height: 30px; }
+  .state-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .foot-card { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (min-width: 960px) {
+  .hero { padding: 24px 0 28px; }
+  .hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
+  .coin { grid-row: span 2; width: 96px; height: 96px; }
+  .hero h1 { margin: 0; max-width: none; }
+  .lead { max-width: 44em; margin-top: 6px; }
+  .state { padding: 12px 14px; gap: 6px; }
+  /* Ліва колонка така завширшки, щоб колесо було якомога більшим і влазило у висоту екрана; коло йде до її країв */
+  .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - 140px), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .wheel-col { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 8px; }
+  .wheel-box { max-width: none; }
+  .chosen { margin-top: 0; }
+  .results-col > .results-title:first-child, .chosen[hidden] + .results-title { margin-top: 0; }
+  .tea { padding: 20px; }
+  .tea-name { font-size: 26px; line-height: 30px; }
+  .sticky-show { display: none !important; }
+}
+@media (min-width: 1200px) { .cols { gap: 48px; } }
+@media (min-width: 1280px) { :root { --pad: 64px; } }
