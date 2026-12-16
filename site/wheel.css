@@ -37,21 +37,16 @@ img { max-width: 100%; }
 
 /* ---- Шапка і сцена ---- */
 .hero { position: relative; overflow: hidden; padding: 20px 0 40px; }
-.scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.hero-in { position: relative; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
+/* Фон шапки — hero.svg з конструктора фонів (набір «Огляд чаю», зерно 1531). Обрізка як xMaxYMax slice:
+   на телефоні видно все (сонце й журавлі праворуч, гори внизу); у низькій широкій шапці — верх із сонцем і журавлями. */
+.scene { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; pointer-events: none; }
+/* Туман під текстом і плавний перехід у тло сторінки: текст читається без тіні */
+.hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(243, 235, 221, 0) 30%, rgba(243, 235, 221, .7) 72%, var(--moloko) 100%); }
+.hero-in { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
 .coin { display: block; width: 72px; height: 72px; }
-.hero h1 { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); }
+.hero h1 { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); color: var(--dianhong); text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
 .lead { margin: 0; max-width: 30em; font-size: 17px; line-height: 26px; color: var(--t82); }
-.bamboo { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 8s ease-in-out infinite alternate; }
-@keyframes sway { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
-.crane { opacity: 0; }
-.crane.go { opacity: 1; }
-.crane.go .crane-fly { animation: fly 18s linear; }
-@keyframes fly { from { transform: translate(0, 0); } to { transform: translate(1460px, -36px); } }
-.wing { transform-box: fill-box; animation: flap 1s ease-in-out infinite alternate; }
-.wing-up { transform-origin: 50% 100%; }
-.wing-down { transform-origin: 50% 0; }
-@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.3); } }
 
 /* ---- Сітка сторінки ---- */
 .wrap { max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
@@ -227,6 +222,8 @@ img { max-width: 100%; }
 }
 @media (min-width: 768px) {
   :root { --pad: 32px; }
+  .scene { object-position: right top; }
+  .hero::before { background: linear-gradient(90deg, rgba(243, 235, 221, .75) 0, rgba(243, 235, 221, .45) 45%, rgba(243, 235, 221, 0) 70%), linear-gradient(180deg, rgba(243, 235, 221, 0) 55%, var(--moloko) 100%); }
   .hero { padding: 28px 0 52px; }
   .hero h1 { font-size: 48px; }
   .lead { font-size: 20px; line-height: 30px; }
@@ -238,7 +235,7 @@ img { max-width: 100%; }
   .hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
   .coin { grid-row: span 2; width: 96px; height: 96px; }
   .hero h1 { margin: 0; max-width: none; }
-  .lead { max-width: 44em; margin-top: 6px; }
+  .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
   .state { padding: 12px 14px; gap: 6px; }
   /* Ліва колонка така завширшки, щоб колесо було якомога більшим і влазило у висоту екрана; коло йде до її країв */
   .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - 140px), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
