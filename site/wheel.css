@@ -89,26 +89,27 @@ img { max-width: 100%; }
 .seg .fill { stroke: var(--sep); stroke-width: 1.5; transition: fill .18s ease; }
 .seg text { fill: var(--puer); pointer-events: none; }
 .seg .lbl { font-family: var(--text); font-weight: 500; }
-.seg .cnt { font-family: var(--text); font-weight: 600; fill: var(--t82); }
-.seg.on .fill { fill: var(--puer); }
-.seg.on text { fill: var(--moloko); }
-.seg.on .cnt { fill: var(--on-dark); }
+.seg .cnt { font-family: var(--text); font-weight: 600; }
+/* Усі підписи й числа на колі — puer у будь-якому стані сегмента (Олег: «літери одного кольору»).
+   Вибраний сегмент: заливка nastii (puer на ній 7,9 : 1), внутрішній контур dianhong 3 px, підпис 600. */
+.seg .ring { fill: none; stroke: none; pointer-events: none; }
+.seg.on .fill { fill: var(--nastii); }
+.seg.on .ring { stroke: var(--dianhong); stroke-width: 6; }
+.seg.on .lbl { font-weight: 600; }
 .seg.off { cursor: default; }
 .seg.off .fill { fill: var(--muted); }
-.seg.off .lbl { fill: var(--t60); }
 .seg.off .cnt { visibility: hidden; }
-.seg .pdot { fill: var(--puer); visibility: hidden; }
+.seg .pdot { fill: var(--dianhong); visibility: hidden; }
 .seg.part .pdot { visibility: visible; }
-.seg.on .pdot { fill: var(--moloko); }
 .tick { cursor: pointer; }
-.hub { fill: var(--card); stroke: var(--line); stroke-width: 1; }
-.hub-n { font: 700 26px var(--display); fill: var(--puer); }
-.hub-w { font: 500 12px var(--text); fill: var(--t82); }
+/* Центр: кружок-папір (depth-1) з монетою */
+.hub { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 3px 5px rgba(43, 29, 22, .22)); }
+.hub-coin { pointer-events: none; }
 .ov { fill: none; pointer-events: none; }
 .ov-focus { stroke: var(--puer); stroke-width: 3; }
 .ov-focus-in { stroke: var(--moloko); stroke-width: 1.5; }
-.ov-panel { stroke: var(--puer); stroke-width: 2.5; }
-.ov-hl { stroke: var(--puer); stroke-width: 2; stroke-dasharray: 4 3; }
+.ov-panel { stroke: var(--dianhong); stroke-width: 2.5; }
+.ov-hl { stroke: var(--dianhong); stroke-width: 2; stroke-dasharray: 4 3; }
 .wheel-hint { margin: 12px auto 0; text-align: center; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--t82); }
 
 /* ---- Чипи (Chip з «Атласу смаків») ---- */
