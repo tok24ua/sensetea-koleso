@@ -975,18 +975,6 @@
       Array.from(M.cards.values()).map(c => `<span id="hint-${c.key}">${esc(c.hint || '')}</span>`).join('');
   }
 
-  function scene() {
-    const c = $('.crane');
-    if (!c || reduceMotion.matches) return;
-    const fly = () => { if (!document.hidden) c.classList.add('go'); else setTimeout(fly, 5000); };
-    c.addEventListener('animationend', e => {
-      if (e.animationName !== 'fly') return;
-      c.classList.remove('go');
-      setTimeout(fly, 20000 + Math.random() * 20000);
-    });
-    setTimeout(fly, 2500);
-  }
-
   function frameHeight() {
     if (window.parent === window || typeof ResizeObserver === 'undefined') return;
     let last = 0;
@@ -1001,7 +989,6 @@
   async function init() {
     $('#askLink').href = CONFIG.questionsTelegram;
     if (CONFIG.demoNote) { const n = $('#demoNote'); n.textContent = CONFIG.demoNote; n.hidden = false; }
-    scene();
     frameHeight();
     try {
       setupModel(inlineJSON('wheel-cards') || await getJSON(CONFIG.cardsUrl));
