@@ -17,7 +17,9 @@
     useDraftTastes: true,
     cacheMinutes: 5,
     brewGrams: 5,
-    demoNote: '' // @demo-note
+    demoNote: '', // @demo-note
+    // Монета в центрі колеса. Пласка запасна: 'koleso-moneta-plaska.svg'
+    hubCoin: 'koleso-moneta.webp'
   };
 
   /* ================= Дрібниці ================= */
@@ -249,30 +251,32 @@
     W.size = size;
     const c = size / 2, R = c - 2;
     const expert = S.mode === 'expert';
-    const wide = expert && size >= 520;
-    const fsC = size >= 640 ? 15 : size >= 440 ? 13 : 12; // числа чаїв на колі
+    const wide = expert && size >= 640; // ноти підписані на колі лише там, де вони влазять у 14 px
+    const fsC = size >= 640 ? 15 : 14; // числа чаїв на колі; менше 14 px не буває
     const g = expert
-      ? (wide ? { hub: R * 0.17, inner: [R * 0.17 + 3, R * 0.52], outer: [R * 0.52 + 3, R], cz: Math.round(fsC * 1.6) }
-              : { hub: R * 0.24, inner: [R * 0.24 + 3, R * 0.8], outer: [R * 0.8 + 3, R], cz: fsC * 2 })
-      : { hub: R * 0.27, inner: [R * 0.27 + 3, R], cz: fsC * 2 };
+      ? (wide ? { hub: R * 0.17, inner: [R * 0.17 + 3, R * 0.55], outer: [R * 0.55 + 3, R], cz: Math.round(fsC * 1.6) }
+              : { hub: R * 0.18, inner: [R * 0.18 + 3, R * 0.9], outer: [R * 0.9 + 3, R], cz: Math.round(fsC * 1.6) })
+      : { hub: R * 0.25, inner: [R * 0.25 + 3, R], cz: fsC * 2 };
     g.fsC = fsC;
     g.c = c; g.R = R; g.wide = wide; W.geo = g;
-    const ang = sectorAngles(v, wide ? 21 : 24);
+    const ang = sectorAngles(v, wide ? 21 : 28);
     let a = ang.length ? -ang[0] / 2 : 0;
     const parts = [];
-    const sizes = size >= 640 ? [19, 18, 17, 16, 15, 14, 13] : size >= 520 ? [17, 16, 15, 14, 13] : size >= 420 ? [15, 14, 13, 12] : [13, 12, 11];
-    const noteSizes = size >= 700 ? [15, 14, 13, 12, 11] : size >= 600 ? [13, 12.5, 12, 11.5, 11] : [12, 11.5, 11, 10.5];
+    // Підписи на колі — від 14 px. Не влазить і коротка назва — підпису на колі немає, нота є в панелі сектора.
+    const sizes = size >= 640 ? [19, 18, 17, 16, 15, 14] : size >= 520 ? [17, 16, 15, 14] : size >= 420 ? [15, 14] : [14];
+    const noteSizes = size >= 700 ? [15, 14] : [14];
     v.sectors.forEach((x, i) => {
       const s = x.s, notes = x.notes;
       const a0 = a, a1 = a + ang[i]; a = a1;
       const th = (a0 + a1) / 2;
       const [r0, r1] = g.inner;
       s.geo = { a0, a1, th };
-      const fit = fitRadial([s.name, s.short], r0 + 5, r1 - g.cz - 2, a1 - a0, { sizes: expert ? sizes.concat([12, 11, 10.5]) : sizes, multi: true, weight: 500 });
+      const fit = fitRadial([s.name, s.short], r0 + 4, r1 - g.cz - 2, a1 - a0, { sizes, multi: true, weight: 600 });
       const role = `role="button" tabindex="-1" data-ring="sec" aria-describedby="hint-${s.key}"` + (expert ? ' aria-expanded="false"' : ' aria-pressed="false"');
       const pd = ringPath(c, r0, r1, a0, a1);
-      const [dx, dy] = pt(c, r1 - 4, th);
-      parts.push(`<g class="seg sec" data-key="${s.key}" ${role}><path class="fill" d="${pd}" fill="${s.tint[0]}"/>${fit ? labelSVG(c, th, fit) : ''}${countSVG(c, r1 - g.cz / 2 - (expert ? 2 : 0), th, fsC)}${expert ? `<circle class="pdot" cx="${f2(dx)}" cy="${f2(dy)}" r="2"/>` : ''}</g>`);
+      const [dx, dy] = pt(c, r1 - 6, th);
+      const cp = 'cp-' + s.key;
+      parts.push(`<g class="seg sec" data-key="${s.key}" ${role}><clipPath id="${cp}"><path d="${pd}"/></clipPath><path class="fill" d="${pd}" fill="${s.tint[0]}"/><path class="ring" d="${pd}" clip-path="url(#${cp})"/>${fit ? labelSVG(c, th, fit) : ''}${countSVG(c, r1 - g.cz / 2 - (expert ? 2 : 0), th, fsC)}${expert ? `<circle class="pdot" cx="${f2(dx)}" cy="${f2(dy)}" r="3"/>` : ''}</g>`);
       if (expert) {
         const [q0, q1] = g.outer, step = (a1 - a0) / Math.max(1, notes.length);
         notes.forEach((id, j) => {
@@ -281,16 +285,19 @@
           card.geo = { a0: b0, a1: b1, th: bt };
           const npd = ringPath(c, q0, q1, b0, b1);
           if (wide) {
-            const nf = fitRadial([card.name, card.short], q0 + 5, q1 - fsC * 2, b1 - b0, { sizes: noteSizes, multi: false, weight: 500 });
-            parts.push(`<g class="seg note" data-key="${id}" role="button" tabindex="-1" data-ring="note" aria-pressed="false" aria-describedby="hint-${id}"><path class="fill" d="${npd}" fill="${s.tint[1]}"/>${nf ? labelSVG(c, bt, nf) : ''}${countSVG(c, q1 - fsC, bt, fsC)}</g>`);
+            const nf = fitRadial([card.name, card.short], q0 + 5, q1 - fsC * 2, b1 - b0, { sizes: noteSizes, multi: false, weight: 600 });
+            const ncp = 'cp-n-' + j + '-' + s.key;
+            parts.push(`<g class="seg note" data-key="${id}" role="button" tabindex="-1" data-ring="note" aria-pressed="false" aria-describedby="hint-${id}"><clipPath id="${ncp}"><path d="${npd}"/></clipPath><path class="fill" d="${npd}" fill="${s.tint[1]}"/><path class="ring" d="${npd}" clip-path="url(#${ncp})"/>${nf ? labelSVG(c, bt, nf) : ''}${countSVG(c, q1 - fsC, bt, fsC)}</g>`);
           } else {
             parts.push(`<g class="seg note tick" data-key="${id}" aria-hidden="true"><path class="fill" d="${npd}" fill="${s.tint[1]}"/></g>`);
           }
         });
       }
     });
+    // Центр — монета SenseTea (~80 % кружка) на кружку-папері. Число чаїв — у заголовку списку.
+    const cr = g.hub * 0.8;
     parts.push(`<circle class="hub" cx="${f2(c)}" cy="${f2(c)}" r="${f2(g.hub)}"/>`);
-    parts.push(`<text class="hub-n" id="hubN" x="${f2(c)}" y="${f2(c + 5)}" text-anchor="middle"></text><text class="hub-w" id="hubW" x="${f2(c)}" y="${f2(c + 22)}" text-anchor="middle"></text>`);
+    parts.push(`<image class="hub-coin" href="${esc(CONFIG.hubCoin)}" x="${f2(c - cr)}" y="${f2(c - cr)}" width="${f2(cr * 2)}" height="${f2(cr * 2)}" aria-hidden="true"/>`);
     parts.push('<g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
     svg.setAttribute('width', size); svg.setAttribute('height', size);
@@ -300,34 +307,11 @@
       const first = list.find(x => S.sel.includes(x.dataset.key)) || list[0];
       if (first) first.setAttribute('tabindex', '0');
     });
-    hubShown = null;
     W.sig = layoutSig(v);
     paintWheel();
   }
 
   function segPath(g) { const p = g.querySelector('.fill'); return p ? p.getAttribute('d') : ''; }
-
-  let hubShown = null;
-  function setHub(n) {
-    const el = $('#hubN'), w = $('#hubW');
-    if (!el) return;
-    const hub = W.geo ? W.geo.hub : 40, c0 = W.geo ? W.geo.c : 0;
-    const nf = Math.round(Math.max(20, Math.min(46, hub * 0.46))), wf = Math.round(Math.max(12, Math.min(17, hub * 0.19)));
-    el.style.fontSize = nf + 'px'; w.style.fontSize = wf + 'px';
-    el.setAttribute('y', f2(c0 + nf * 0.12)); w.setAttribute('y', f2(c0 + nf * 0.12 + wf * 1.45));
-    if (n == null) { el.textContent = M.failed ? '—' : '…'; w.textContent = ''; hubShown = null; return; }
-    w.textContent = teasWord(n);
-    const from = hubShown == null ? n : hubShown;
-    hubShown = n;
-    if (reduceMotion.matches || from === n) { el.textContent = n; return; }
-    const t0 = performance.now();
-    const step = now => {
-      const p = Math.min(1, (now - t0) / 200);
-      el.textContent = Math.round(from + (n - from) * p);
-      if (p < 1 && hubShown === n) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
 
   function paintWheel() {
     const svg = $('#wheel'), cm = S.counts;
@@ -355,7 +339,6 @@
         if (off) g.setAttribute('aria-disabled', 'true'); else g.removeAttribute('aria-disabled');
       }
     });
-    setHub(M.loaded ? S.rows.length : null);
     const ovPanel = $('#ovPanel');
     if (ovPanel) {
       const pg = S.mode === 'expert' && S.panel ? $(`.seg.sec[data-key="${S.panel}"]`, svg) : null;
@@ -506,7 +489,7 @@
     }
     if (!M.loaded) return;
     const rows = S.rows, n = S.sel.length;
-    title.textContent = `Знайдено ${rows.length} ${teasWord(rows.length)}`;
+    title.textContent = `Чаї в наявності · ${rows.length}`;
     if (!rows.length) {
       box.innerHTML = '<div class="empty"><span class="glyph" aria-hidden="true">静</span><p>Тут поки тихо. Прибери один із фільтрів</p><button type="button" class="btn btn-outline" data-act="reset">Скинути все</button></div>';
       return;
