@@ -24,7 +24,9 @@
     // Об'ємна без гасла: 'koleso-moneta.webp'
     hubCoin: 'koleso-moneta-plaska.svg',
     // Фото чаїв: список у foto/foto.json (див. foto/README.md)
-    fotoUrl: 'foto/foto.json'
+    fotoUrl: 'foto/foto.json',
+    // Описи чаїв для картки: opysy.json (артикул або код серії → текст). Опис із таблиці (поле description) має перевагу.
+    opysyUrl: 'opysy.json'
   };
 
   /* ================= Дрібниці ================= */
@@ -47,10 +49,27 @@
     ['#e0cda2', '#e9dabc'], ['#d3a488', '#dcb59c'], ['#d2a979', '#dfc29e'], ['#d9c08c', '#e4d3af'],
     ['#d8a58c', '#e0b8a3'], ['#bfae9c', '#d0c0af'], ['#abb38f', '#c7cdb1'], ['#bec7a2', '#d4dac0']
   ];
+  // Стилі колеса — перемикач «Стиль колеса» під колесом (запит Юрія 18.12, щоб порівняти й вибрати):
+  // akvarel — акварельна фактура з тонами TINTS (як було); obiem — як на картинці Юрія: густіші кольори палітри
+  // (дяньхун, золото, шавлія, настій), м'який об'єм кожного сектора, темний обідок дяньхуну з тінню, кремові просвіти й
+  // кільце довкола монети; zmish — акварельна фактура з проміжними тонами плюс той самий об'єм і обідок.
+  // Тони obiem темніші за TINTS, але puer на них — від 5,8 : 1 (на краю сектора, де об'єм притемнює, — від 4,6 : 1).
+  const VOL = ['#df9787', '#d8866c', '#d99a63', '#dcaa50', '#e4c48e', '#c79176', '#d4a670', '#dbb66d', '#d38a62', '#c0a086', '#a6ae80', '#b6c18c'];
+  const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const STYLES = {
+    akvarel: { tints: TINTS, tex: true, vol: 0, rim: false, disp: false },
+    obiem: { tints: VOL.map(c => [c, mixHex(c, '#fbf6ec', 0.35)]), tex: false, vol: 1, rim: true, disp: true },
+    zmish: { tints: TINTS.map((t, i) => [mixHex(t[0], VOL[i], 0.5), mixHex(t[1], mixHex(VOL[i], '#fbf6ec', 0.35), 0.5)]), tex: true, vol: 0.6, rim: true, disp: true }
+  };
+  // disp: підписи на колі — Philosopher 700 і більші (як на картинці; Олег 18.12: «літери в середині колеса збільшити,
+  // зробити об'ємними»), з легким тисненням (світла тінь під літерами, wheel.css). Числа лишаються Onest.
+  const DISP_FONT = 'Philosopher, "Trebuchet MS", sans-serif';
+  const STYL_KEY = 'sensetea-styl-kolesa';
+  let STYL = 'akvarel';
   const TYPE_DOTS = { shu: '#7b5132', shen: '#6e6a3e', red: '#8c3b24', ulun: '#5e8f86', white: '#e6dcc8', green: '#879c5c', yellow: '#ddb54e', kheicha: '#2b1d16' };
 
   /* ================= Модель і стан ================= */
-  const M = { foto: { teas: {}, demo: [] }, cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
+  const M = { foto: { teas: {}, demo: [] }, opys: {}, cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
   // Види чаю для фільтра. Вид береться з колонки «Категорія» («Довідник»); невідома категорія стає окремим видом зі своєю назвою.
   const TYPE_ORDER = ['shu', 'shen', 'red', 'ulun', 'white', 'green', 'yellow', 'kheicha'];
   const TYPE_NAMES = { shu: 'Шу пуер', shen: 'Шен пуер', red: 'Червоний', ulun: 'Улун', white: 'Білий', green: 'Зелений', yellow: 'Жовтий', kheicha: 'Хей ча' };
@@ -67,7 +86,7 @@
       (s.aliases || []).forEach(a => M.stateByWord.set(String(a).toLowerCase(), s.key));
     });
     M.sectors = (d.sectors || []).slice().sort((a, b) => a.order - b.order)
-      .map((s, i) => Object.assign({}, s, { i, notes: [], tint: TINTS[i % TINTS.length] }));
+      .map((s, i) => Object.assign({}, s, { i, notes: [] }));
     M.sectors.forEach(s => M.sectorByKey.set(s.key, s));
     (d.cards || []).forEach(c => {
       const key = c.id.toLowerCase();
@@ -136,7 +155,7 @@
     return {
       sku: String(t.sku || ''), series: String(t.series || ''), category, type: typeOf(category),
       name, display: gaba ? (name.replace(/\s*\(\s*(?:gaba|габа)\s*\)/i, '').replace(/\s*\b(?:gaba)\b/i, '').trim() || name) : name, gaba,
-      pinyin: String(t.pinyin || ''), year: t.year || '', availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
+      pinyin: String(t.pinyin || ''), year: t.year || '', description: String(t.description || '').trim(), availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
       main, extra, expert: String(t.level || '').toLowerCase() === 'знавець',
       tastes: new Set(ids), order: ids, sectors
     };
@@ -174,9 +193,9 @@
   /* ================= Колесо (SVG) ================= */
   const W = { size: 0, geo: null };
   let measureCtx = null;
-  function textWidth(str, size, weight) {
+  function textWidth(str, size, weight, family) {
     measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
-    measureCtx.font = `${weight || 500} ${size}px Onest, system-ui, sans-serif`;
+    measureCtx.font = `${weight || 500} ${size}px ${family || 'Onest, system-ui, sans-serif'}`;
     return measureCtx.measureText(str).width;
   }
   const f2 = v => Math.round(v * 100) / 100;
@@ -209,7 +228,7 @@
       for (const fs of o.sizes) {
         const lh = Math.round(fs * 1.2);
         for (const lines of variants) {
-          const w = Math.max.apply(null, lines.map(l => textWidth(l, fs, o.weight)));
+          const w = Math.max.apply(null, lines.map(l => textWidth(l, fs, o.weight, o.family)));
           if (w > rB - rA) continue;
           const need = lines.length * lh + 2;
           let mid = (rA + rB) / 2;
@@ -277,26 +296,52 @@
     if (size < 200) return;
     const v = vIn || visibleLayout();
     W.size = size;
-    const c = size / 2, R = c - 2;
+    // Стиль колеса: в об'ємних по краю — обідок (rimW) і місце для тіні, у акварельному — смуга для позначки вибору
+    const st = STYLES[STYL];
+    const rimW = st.rim ? Math.max(7, Math.min(14, Math.round(size * 0.02))) : 0;
+    const c = size / 2, R = c - 2 - (st.rim ? 2 + rimW + 8 : 7);
+    const HG = st.rim ? 6 : 3; // від монети до секторів: просвіт 3 px (в об'ємних — ще кільце 3 px довкола монети)
     const expert = S.mode === 'expert';
     const wide = expert && size >= 640; // ноти підписані на колі лише там, де вони влазять у 14 px
     const fsC = size >= 640 ? 15 : 14; // числа чаїв на колі; менше 14 px не буває
     const g = expert
-      ? (wide ? { hub: R * 0.17, inner: [R * 0.17 + 3, R * 0.55], outer: [R * 0.55 + 3, R], cz: Math.round(fsC * 1.6) }
-              : { hub: R * 0.18, inner: [R * 0.18 + 3, R * 0.9], outer: [R * 0.9 + 3, R], cz: Math.round(fsC * 1.6) })
-      : { hub: R * 0.25, inner: [R * 0.25 + 3, R], cz: fsC * 2 };
+      ? (wide ? { hub: R * 0.17, inner: [R * 0.17 + HG, R * 0.55], outer: [R * 0.55 + 3, R], cz: Math.round(fsC * 1.6) }
+              : { hub: R * 0.18, inner: [R * 0.18 + HG, R * 0.9], outer: [R * 0.9 + 3, R], cz: Math.round(fsC * 1.6) })
+      : { hub: R * 0.25, inner: [R * 0.25 + HG, R], cz: fsC * 2 };
     g.fsC = fsC;
+    // Позначка вибраного смаку — дуга по краю колеса над сектором (на обідку в об'ємних стилях)
+    g.sel = st.rim ? { r: R + 2 + rimW / 2, w: Math.max(3, rimW - 4) } : { r: R + 4.5, w: 4 };
     g.c = c; g.R = R; g.wide = wide; W.geo = g;
     const ang = sectorAngles(v, wide ? 21 : 28);
     let a = ang.length ? -ang[0] / 2 : 0;
-    const parts = [];
+    // Вибраний смак — опуклий: від середини сектора світліє, до країв трохи темнішає (той самий колір, лише з об'ємом)
+    const parts = ['<defs><radialGradient id="selGlow" cx="0.5" cy="0.5" r="0.62"><stop offset="0" stop-color="#fffaf0" stop-opacity="0.42"/>' +
+      '<stop offset="0.45" stop-color="#fffaf0" stop-opacity="0.14"/><stop offset="0.75" stop-color="#743420" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#743420" stop-opacity="0.2"/></radialGradient></defs>'];
+    if (st.rim) { // обідок: дяньхун, до краю темніший (dianhong-deep), по внутрішньому краю — світла лінія
+      const r0 = R + 2, r1 = r0 + rimW;
+      parts.push(`<defs><radialGradient id="rimG" gradientUnits="userSpaceOnUse" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r1)}">` +
+        `<stop offset="${f2(r0 / r1)}" stop-color="#9c4a31"/><stop offset="${f2((r0 + rimW * 0.45) / r1)}" stop-color="#8c3b24"/><stop offset="1" stop-color="#743420"/></radialGradient></defs>`,
+        `<circle class="rim" cx="${f2(c)}" cy="${f2(c)}" r="${f2((r0 + r1) / 2)}" stroke="url(#rimG)" stroke-width="${rimW}"/>`,
+        `<circle class="rim-hl" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r0 + 0.8)}"/>`);
+    }
+    const sh = $('#wheelShade');
+    if (sh) {
+      sh.hidden = !st.rim;
+      const rr = R + 2 + rimW, pc = v0 => f2(v0 / size * 100) + '%';
+      sh.style.left = sh.style.top = pc(c - rr); sh.style.width = sh.style.height = pc(rr * 2);
+    }
+    $('#wheelBox').dataset.styl = STYL;
     // Підписи на колі — від 14 px. Не влазить і коротка назва — підпису на колі немає, нота є в панелі сектора.
-    const sizes = size >= 640 ? [19, 18, 17, 16, 15, 14] : size >= 520 ? [17, 16, 15, 14] : size >= 420 ? [15, 14] : [14];
-    const noteSizes = size >= 700 ? [15, 14] : [14];
-    const fitsSec = fitUniform(v.sectors.map((x, i) => ({ names: [x.s.name, x.s.short], span: ang[i] })), g.inner[0] + 4, g.inner[1] - g.cz - 2, { sizes, multi: true, weight: 600 });
+    const sizes = st.disp
+      ? (size >= 640 ? [24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14] : size >= 520 ? [21, 20, 19, 18, 17, 16, 15, 14] : size >= 420 ? [18, 17, 16, 15, 14] : [17, 16, 15, 14])
+      : (size >= 640 ? [19, 18, 17, 16, 15, 14] : size >= 520 ? [17, 16, 15, 14] : size >= 420 ? [15, 14] : [14]);
+    const noteSizes = st.disp ? (size >= 700 ? [17, 16, 15, 14] : [15, 14]) : (size >= 700 ? [15, 14] : [14]);
+    const lf = st.disp ? { weight: 700, family: DISP_FONT } : { weight: 600 };
+    const fitsSec = fitUniform(v.sectors.map((x, i) => ({ names: [x.s.name, x.s.short], span: ang[i] })), g.inner[0] + 4, g.inner[1] - g.cz - 2, Object.assign({ sizes, multi: true }, lf));
     const fitsNote = wide ? fitUniform([].concat(...v.sectors.map((x, i) => x.notes.map(id => {
       const c0 = M.cards.get(id); return { names: [c0.name, c0.short], span: ang[i] / Math.max(1, x.notes.length) };
-    }))), g.outer[0] + 5, g.outer[1] - fsC * 2, { sizes: noteSizes, multi: false, weight: 600 }) : [];
+    }))), g.outer[0] + 5, g.outer[1] - fsC * 2, Object.assign({ sizes: noteSizes, multi: false }, lf)) : [];
     let noteN = 0;
     const texPaths = [];
     v.sectors.forEach((x, i) => {
@@ -308,10 +353,11 @@
       const fit = fitsSec[i];
       const role = `role="button" tabindex="-1" data-ring="sec" aria-describedby="hint-${s.key}"` + (expert ? ' aria-expanded="false"' : ' aria-pressed="false"');
       const pd = ringPath(c, r0, r1, a0, a1);
-      texPaths.push([pd, s.tint[0]]);
+      const tn = st.tints[s.i % st.tints.length];
+      texPaths.push([pd, tn[0]]);
       const [dx, dy] = pt(c, r1 - 6, th);
       const cp = 'cp-' + s.key;
-      parts.push(`<g class="seg sec" data-key="${s.key}" ${role}><clipPath id="${cp}"><path d="${pd}"/></clipPath><path class="fill" d="${pd}" fill="${s.tint[0]}"/><path class="ring" d="${pd}" clip-path="url(#${cp})"/>${fit ? labelSVG(c, th, fit) : ''}${countSVG(c, r1 - g.cz / 2 - (expert ? 2 : 0), th, fsC)}${expert ? `<circle class="pdot" cx="${f2(dx)}" cy="${f2(dy)}" r="3"/>` : ''}</g>`);
+      parts.push(`<g class="seg sec" data-key="${s.key}" ${role}><clipPath id="${cp}"><path d="${pd}"/></clipPath><path class="fill" d="${pd}" fill="${tn[0]}"/><path class="glow" d="${pd}"/>${fit ? labelSVG(c, th, fit) : ''}${countSVG(c, r1 - g.cz / 2 - (expert ? 2 : 0), th, fsC)}${expert ? `<circle class="pdot" cx="${f2(dx)}" cy="${f2(dy)}" r="3"/>` : ''}</g>`);
       if (expert) {
         const [q0, q1] = g.outer, step = (a1 - a0) / Math.max(1, notes.length);
         notes.forEach((id, j) => {
@@ -319,13 +365,13 @@
           const card = M.cards.get(id);
           card.geo = { a0: b0, a1: b1, th: bt };
           const npd = ringPath(c, q0, q1, b0, b1);
-          texPaths.push([npd, s.tint[1]]);
+          texPaths.push([npd, tn[1]]);
           if (wide) {
             const nf = fitsNote[noteN++];
             const ncp = 'cp-n-' + j + '-' + s.key;
-            parts.push(`<g class="seg note" data-key="${id}" role="button" tabindex="-1" data-ring="note" aria-pressed="false" aria-describedby="hint-${id}"><clipPath id="${ncp}"><path d="${npd}"/></clipPath><path class="fill" d="${npd}" fill="${s.tint[1]}"/><path class="ring" d="${npd}" clip-path="url(#${ncp})"/>${nf ? labelSVG(c, bt, nf) : ''}${countSVG(c, q1 - fsC, bt, fsC)}</g>`);
+            parts.push(`<g class="seg note" data-key="${id}" role="button" tabindex="-1" data-ring="note" aria-pressed="false" aria-describedby="hint-${id}"><clipPath id="${ncp}"><path d="${npd}"/></clipPath><path class="fill" d="${npd}" fill="${tn[1]}"/><path class="glow" d="${npd}"/>${nf ? labelSVG(c, bt, nf) : ''}${countSVG(c, q1 - fsC, bt, fsC)}</g>`);
           } else {
-            parts.push(`<g class="seg note tick" data-key="${id}" aria-hidden="true"><path class="fill" d="${npd}" fill="${s.tint[1]}"/></g>`);
+            parts.push(`<g class="seg note tick" data-key="${id}" aria-hidden="true"><path class="fill" d="${npd}" fill="${tn[1]}"/></g>`);
           }
         });
       }
@@ -339,7 +385,7 @@
       const img = $('img', hf);
       if (img.getAttribute('src') !== CONFIG.hubCoin) img.setAttribute('src', CONFIG.hubCoin);
     }
-    parts.push('<g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
+    parts.push('<g class="sel-arcs" id="selArcs"></g><g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
     svg.setAttribute('width', size); svg.setAttribute('height', size);
     svg.innerHTML = parts.join('');
@@ -352,7 +398,7 @@
     W.secs = v.sectors.map(x => x.s);
     paintWheel();
     spinApply(true);
-    texPaint(texPaths, size);
+    texPaint(texPaths, size, st);
     askSize();
   }
 
@@ -415,8 +461,22 @@
       '<feComposite in="dense" in2="ml" operator="arithmetic" k1="1" result="rel"/>', '<feComposite in="rel" in2="shape" operator="in"/>');
     return `<filter id="t" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}" color-interpolation-filters="sRGB">${P.join('')}</filter>`;
   }
+  // Об'єм для стилів obiem і zmish: кожен сектор — як подушечка. Біля країв сектора (і біля кремових просвітів) фарба
+  // темнішає до dianhong-deep, у середині — легкий світлий відблиск. Сила k: 1 — obiem, 0,6 — zmish (там уже є акварель).
+  // Об'єм симетричний (без напрямку світла), тож колесо може крутитися; тінь під колесом лежить окремо й не крутиться.
+  function volFilter(size, k) {
+    const b = f2(Math.max(4, size * 0.016));
+    return `<filter id="v" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}" color-interpolation-filters="sRGB">` +
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="b"/>` +
+      `<feComponentTransfer in="b" result="ia"><feFuncA type="table" tableValues="${texTbl([[0, 0.3 * k], [0.5, 0.3 * k], [0.8, 0.07 * k], [0.95, 0], [1, 0]])}"/></feComponentTransfer>` +
+      '<feFlood flood-color="#743420" result="dk"/><feComposite in="dk" in2="ia" operator="in" result="sh"/>' +
+      `<feComponentTransfer in="b" result="ha"><feFuncA type="table" tableValues="${texTbl([[0, 0], [0.9, 0], [1, 0.22 * k]])}"/></feComponentTransfer>` +
+      '<feFlood flood-color="#fffaf0" result="lt"/><feComposite in="lt" in2="ha" operator="in" result="hl"/>' +
+      '<feMerge result="mg"><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/><feMergeNode in="hl"/></feMerge>' +
+      '<feComposite in="mg" in2="SourceAlpha" operator="in"/></filter>';
+  }
   let texJob = 0, texTimer = 0;
-  function texPaint(paths, size) {
+  function texPaint(paths, size, st) {
     const rot = $('#wheelRot'), cv = $('#wheelTex');
     if (!rot || !cv) return;
     const job = ++texJob;
@@ -424,11 +484,14 @@
     clearTimeout(texTimer);
     texTimer = setTimeout(() => {
       const W = Math.round(size * Math.min(Math.max(1, window.devicePixelRatio || 1), TEX.maxPx / size));
-      const gap = f2(Math.max(3, size / 220));
+      const gap = f2(Math.max(3, size / 220) * (st.tex ? 1 : 1.4)); // в об'ємному кремові просвіти трохи ширші
       // просвіти між сегментами: у масці кожен сегмент білий із чорною обвідкою
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${size} ${size}"><defs>${texFilter(size)}` +
+      let body = `<g mask="url(#m)">${paths.map(p => `<path d="${p[0]}" fill="${p[1]}"/>`).join('')}</g>`;
+      if (st.tex) body = `<g filter="url(#t)">${body}</g>`;
+      if (st.vol) body = `<g filter="url(#v)">${body}</g>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${size} ${size}"><defs>${st.tex ? texFilter(size) : ''}${st.vol ? volFilter(size, st.vol) : ''}` +
         `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><g fill="#fff" stroke="#000" stroke-width="${gap}">${paths.map(p => `<path d="${p[0]}"/>`).join('')}</g></mask></defs>` +
-        `<g filter="url(#t)"><g mask="url(#m)">${paths.map(p => `<path d="${p[0]}" fill="${p[1]}"/>`).join('')}</g></g></svg>`;
+        `${body}</svg>`;
       const img = new Image();
       img.onload = () => {
         const put = src => {
@@ -656,6 +719,24 @@
     spinPaint(); spinKick();
     track('wheel_speed', { speed: v });
   }
+  // Перемикач «Стиль колеса» під колесом. Вибір пам'ятає браузер (localStorage); ?styl=obiem в адресі відкриває
+  // сторінку з потрібним стилем — щоб надіслати посилання на варіант.
+  function stylPaint() { $$('#stylCtl [data-styl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.styl === STYL))); }
+  function stylSetup() {
+    let saved = null;
+    try { saved = localStorage.getItem(STYL_KEY); } catch (e) { /* приватний режим */ }
+    const q = new URLSearchParams(window.location.search).get('styl');
+    STYL = STYLES[q] ? q : (STYLES[saved] ? saved : 'akvarel');
+    $('#wheelBox').dataset.styl = STYL;
+    stylPaint();
+  }
+  function setStyl(k) {
+    if (!STYLES[k] || k === STYL) return;
+    STYL = k;
+    try { localStorage.setItem(STYL_KEY, k); } catch (e) { /* приватний режим */ }
+    stylPaint();
+    buildWheel();
+  }
   function spinSetup() {
     let saved = null;
     // Вибір швидкості пам'ятаємо лише до кінця відвідування: кожен новий захід колесо знову крутиться повільно.
@@ -740,6 +821,7 @@
         if (off) g.setAttribute('aria-disabled', 'true'); else g.removeAttribute('aria-disabled');
       }
     });
+    paintSel();
     const ovPanel = $('#ovPanel');
     if (ovPanel) {
       const pg = S.mode === 'expert' && S.panel ? $(`.seg.sec[data-key="${S.panel}"]`, svg) : null;
@@ -748,6 +830,25 @@
     paintProfile();
   }
 
+  // Вибраний смак лишається свого кольору (без заливки й без рамки — Олег 18.12: «підсвітити, але колір залишити»):
+  // сектор стає опуклим (.glow: світліше в середині, темніше до країв), над ним по краю колеса — дуга (#selArcs).
+  function arcPath(c, r, a0, a1) {
+    if (a1 - a0 >= 359.9) return arcPath(c, r, a0, a0 + 180) + arcPath(c, r, a0 + 180, a0 + 359.9);
+    const p = a => pt(c, r, a).map(f2).join(' ');
+    return `M${p(a0)}A${f2(r)} ${f2(r)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p(a1)}`;
+  }
+  function paintSel() {
+    const box = $('#selArcs'), g = W.geo;
+    if (!box || !g) return;
+    const cut = 1.2 / g.sel.r * 180 / Math.PI; // проміжок між сусідніми дугами — 1,2 px з кожного боку
+    box.innerHTML = S.sel.map(k => {
+      if (!$(`#wheel .seg[data-key="${k}"]`)) return '';
+      const geo = isSector(k) ? M.sectorByKey.get(k).geo : (S.mode === 'expert' && M.cards.has(k) ? M.cards.get(k).geo : null);
+      if (!geo) return '';
+      const a0 = geo.a0 + cut, a1 = geo.a1 - cut;
+      return a1 > a0 ? `<path class="sel-arc" d="${arcPath(g.c, g.sel.r, a0, a1)}" stroke-width="${f2(g.sel.w)}"/>` : '';
+    }).join('');
+  }
   function paintProfile() {
     const box = $('#ovHl');
     if (!box) return;
@@ -756,7 +857,7 @@
     const keys = S.mode === 'expert' ? Array.from(t.tastes).filter(id => M.cards.get(id).kind === 'aroma') : Array.from(t.sectors);
     box.innerHTML = keys.map(k => {
       const g = $(`#wheel .seg[data-key="${k}"]`);
-      return g ? `<path class="ov-hl" d="${segPath(g)}"/>` : '';
+      return g ? `<path class="ov-hl-u" d="${segPath(g)}"/><path class="ov-hl" d="${segPath(g)}"/>` : '';
     }).join('');
   }
 
@@ -1392,6 +1493,9 @@
     viewerShow();
   }
 
+  // Опис чаю: з таблиці (description), інакше з opysy.json — за артикулом, потім за кодом серії. Згорнута картка показує
+  // один рядок із трикрапкою, розгорнута — увесь текст (до 150 знаків, 4–5 рядків на телефоні).
+  const descOf = t => t.description || M.opys[t.sku] || M.opys[t.series] || '';
   function cardHTML(r) {
     const t = r.t, open = S.open === t.sku, n = S.sel.length;
     const st = M.stateByKey.get(t.main), ex = t.extra && M.stateByKey.get(t.extra);
@@ -1406,6 +1510,8 @@
     if (t.gaba) html += '<span class="gaba">GABA</span>';
     html += `<h3 class="tea-name" id="name-${esc(t.sku)}">${esc(t.display)}</h3>`;
     html += `<p class="meta"><span class="dot" style="background:${dot}" aria-hidden="true"></span>${esc(t.category.toLowerCase())}${t.year ? ', ' + esc(t.year) : ''}</p>`;
+    const opys = descOf(t);
+    if (opys) html += `<p class="desc">${esc(opys)}</p>`;
     html += '<div class="tstate">';
     if (st) html += `<span class="seal seal-sm"><span class="mark" aria-hidden="true">${esc(st.glyph)}</span><span class="sr">стан: </span><span class="word">${esc(st.name)}</span></span>`;
     if (ex) html += `<span class="extra">і трохи ${esc(ex.more || ex.name)}</span>`;
@@ -1486,6 +1592,8 @@
         if (r.bottom > window.innerHeight - 70 || r.top < 0) el.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
         const t = M.teas.find(x => x.sku === sku);
         track('tea_open', { sku, name: t ? t.name : '' });
+      } else if (el.getBoundingClientRect().top < 0) {
+        el.scrollIntoView({ block: 'start' }); // згорнута картка не лишається вище краю екрана
       }
     }
     paintProfile();
@@ -1757,6 +1865,8 @@
     if (md) { setMode(md.dataset.mode); return; }
     const sp = t.closest('#spinCtl [data-spin]');
     if (sp) { setSpin(sp.dataset.spin); return; }
+    const sy = t.closest('#stylCtl [data-styl]');
+    if (sy) { setStyl(sy.dataset.styl); return; }
     const ab = t.closest('#askIn [data-ask]');
     if (ab) { askClick(ab); return; }
     const chip = t.closest('button.chip[data-key]');
@@ -1797,7 +1907,8 @@
     if (t.closest('#listToggle')) { S.listOpen = !S.listOpen; buildTasteList(); paintChips(); return; }
     if (t.closest('#stickyShow')) { const h = $('#resultsTitle'); h.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); return; }
     const card = t.closest('#results .tea');
-    if (card && !card.classList.contains('open') && !t.closest('a, button, input, label')) toggleCard(card.dataset.sku);
+    // Згорнуту картку розгортає натискання будь-де, розгорнуту згортає натискання на назву (і кнопка «Згорнути»)
+    if (card && !t.closest('a, button, input, label') && (!card.classList.contains('open') || t.closest('.tea-name'))) toggleCard(card.dataset.sku);
   });
 
   function onSeg(g) {
@@ -1998,6 +2109,7 @@
       return;
     }
     setupSearch();
+    stylSetup();
     spinSetup();
     askSetup();
     cartLoad();
@@ -2017,12 +2129,15 @@
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildWheel());
     const fotoP = getJSON(CONFIG.fotoUrl).catch(() => null);
+    const opysP = getJSON(CONFIG.opysyUrl).catch(() => null);
     try {
       const d = await loadTeas();
       const list = Array.isArray(d) ? d : (d.teas || d.items || d.data || []);
       M.teas = list.map(normTea).filter(t => t.sku && t.packs.length);
       const f = await fotoP;
       if (f && typeof f === 'object') M.foto = { teas: f.teas && typeof f.teas === 'object' ? f.teas : {}, demo: Array.isArray(f.demo) ? f.demo : [] };
+      const o = await opysP;
+      if (o && o.teas && typeof o.teas === 'object') M.opys = o.teas;
       M.loaded = true;
     } catch (e) {
       M.failed = true;

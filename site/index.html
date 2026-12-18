@@ -76,7 +76,7 @@
       </section>
       <div class="wheel-box" id="wheelBox">
         <div class="wheel-mark" id="wheelMark" aria-hidden="true" hidden></div>
-        <div class="wheel-spin"><div class="wheel-rot" id="wheelRot"><canvas class="wheel-tex" id="wheelTex" width="1" height="1" aria-hidden="true"></canvas><svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg></div></div>
+        <div class="wheel-spin"><div class="wheel-shade" id="wheelShade" aria-hidden="true" hidden></div><div class="wheel-rot" id="wheelRot"><canvas class="wheel-tex" id="wheelTex" width="1" height="1" aria-hidden="true"></canvas><svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg></div></div>
         <div class="hub-fix" id="hubFix" aria-hidden="true"><img class="hub-coin" src="koleso-moneta-plaska.svg" alt=""></div>
       </div>
       <p class="spin-lab" id="spinLab">Обертання колеса</p>
@@ -84,6 +84,12 @@
         <button class="spin" type="button" data-spin="stop" aria-pressed="false">Стоп</button>
         <button class="spin" type="button" data-spin="slow" aria-pressed="true">Повільно</button>
         <button class="spin" type="button" data-spin="fast" aria-pressed="false">Швидше</button>
+      </div>
+      <p class="spin-lab" id="stylLab">Стиль колеса</p>
+      <div class="spin-ctl" id="stylCtl" role="group" aria-labelledby="stylLab">
+        <button class="spin" type="button" data-styl="akvarel" aria-pressed="true">Акварель</button>
+        <button class="spin" type="button" data-styl="obiem" aria-pressed="false">Об’ємний</button>
+        <button class="spin" type="button" data-styl="zmish" aria-pressed="false">Змішаний</button>
       </div>
       <p class="wheel-hint" id="wheelHint">Торкнися смаку, щоб звузити список. Можна кілька.</p>
       <div class="panel" id="panel" data-zone="panel" hidden></div>
