@@ -199,6 +199,10 @@ img { max-width: 100%; }
 .seg .fill { stroke: var(--sep); stroke-width: 1.5; transition: fill .18s ease; }
 .seg text { fill: var(--puer); pointer-events: none; }
 .seg .lbl { font-family: var(--text); font-weight: 500; }
+/* М'який переворот підпису на колесі, що крутиться (wheel.js, spinApply): гасне, повертається, проявляється */
+.seg .lbl { transition: opacity .26s ease-out; }
+.seg .lbl.flip { opacity: 0; transition: opacity .14s ease-in; }
+@media (prefers-reduced-motion: reduce) { .seg .lbl, .seg .lbl.flip { transition: none; } }
 .seg .cnt { font-family: var(--text); font-weight: 600; }
 /* Усі підписи й числа на колі — puer у будь-якому стані сегмента (Олег: «літери одного кольору»).
    Вибраний сегмент лишається свого кольору, без заливки й рамки (Юрій і Олег 18.12): він стає опуклим (.glow: світліше
