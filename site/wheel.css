@@ -86,6 +86,18 @@ img { max-width: 100%; }
 /* ---- Колесо ---- */
 /* Колесо займає всю ширину колонки; обмежує його лише висота екрана, щоб коло було видно цілим */
 .wheel-box { width: 100%; max-width: min(100%, max(320px, calc(100vh - 96px))); margin: 0 auto; }
+/* Колесо крутиться (wheel.js, «Обертання колеса»). Обгортка обрізає повернутий квадрат, щоб сторінка не ширшала;
+   кружок-папір із монетою лежить зверху окремо й не крутиться. Пальцем по вертикалі гортається сторінка, вбік — крутиться колесо. */
+.wheel-box { position: relative; touch-action: pan-y; }
+.wheel-box.drag { cursor: grabbing; }
+.wheel-spin { overflow: hidden; contain: paint; }
+#wheel { transform-origin: 50% 50%; will-change: transform; }
+.hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
+.hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
+.spin-lab { margin: 14px 0 6px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
+.spin-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--svitlyi); border-radius: 4px; }
+.spin { min-height: 44px; padding: 0 14px; border: 0; border-radius: 3px; background: transparent; color: var(--puer); font: 600 16px/20px var(--text); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.spin[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); box-shadow: var(--depth-1); }
 #wheel.swap { opacity: 0; transition: none; }
 #wheel { transition: opacity .22s ease; }
 #wheel { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -107,8 +119,7 @@ img { max-width: 100%; }
 .seg .pdot { fill: var(--dianhong); visibility: hidden; }
 .seg.part .pdot { visibility: visible; }
 .tick { cursor: pointer; }
-/* Центр: кружок-папір (depth-1) з монетою */
-.hub { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 3px 5px rgba(43, 29, 22, .22)); }
+/* Центр: кружок-папір (.hub-fix вище) з монетою */
 /* Монета — як печатка: фактура відтиску (зерно туші, ледь нерівний край) і світліший відтінок дяньхуну на папері */
 .hub-coin { pointer-events: none; opacity: .78; -webkit-mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; }
 .ov { fill: none; pointer-events: none; }

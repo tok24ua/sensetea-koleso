@@ -72,7 +72,14 @@
         <button class="mode" type="button" data-mode="expert" aria-pressed="false"><span class="m-name">Для знавців</span><span class="m-sep"> · </span><span class="m-n">57<span class="m-unit"> смаків</span></span></button>
       </div>
       <div class="wheel-box" id="wheelBox">
-        <svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg>
+        <div class="wheel-spin"><svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg></div>
+        <div class="hub-fix" id="hubFix" aria-hidden="true"><img class="hub-coin" src="koleso-moneta-plaska.svg" alt=""></div>
+      </div>
+      <p class="spin-lab" id="spinLab">Обертання колеса</p>
+      <div class="spin-ctl" id="spinCtl" role="group" aria-labelledby="spinLab">
+        <button class="spin" type="button" data-spin="stop" aria-pressed="false">Стоп</button>
+        <button class="spin" type="button" data-spin="slow" aria-pressed="true">Повільно</button>
+        <button class="spin" type="button" data-spin="fast" aria-pressed="false">Швидше</button>
       </div>
       <p class="wheel-hint" id="wheelHint">Торкнися смаку, щоб звузити список. Можна кілька.</p>
       <div class="panel" id="panel" data-zone="panel" hidden></div>
