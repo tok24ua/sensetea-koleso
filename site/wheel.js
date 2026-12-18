@@ -737,6 +737,74 @@
     card.addEventListener('focusout', e => { if (!card.contains(e.relatedTarget)) ASK.focus = false; });
   }
 
+  /* ================= Рулетка: монета в центрі (WEB-151) ================= */
+  // Монета — кнопка (ТЗ Юрія 18.12): натиснув — колесо коротко замахується назад, швидко розкручується, як рулетка,
+  // довго гальмує і зупиняється на випадковому смаку під позначкою вгорі. Цей смак стає вибором (попередні смаки
+  // знімаються, стан і вид чаю лишаються), список показує його чаї, читач екрана чує «Випало: …». У режимі
+  // «Для знавців» рулетка обирає ноту із зовнішнього кільця. Обирає лише те, для чого є чай з урахуванням стану й виду.
+  // Поки кнопку не натискали, вона раз на 4 с сама легенько «натискається» (CSS .is-poking); після першого
+  // натискання — до кінця відвідування ні (sessionStorage). Дотик до колеса під час рулетки зупиняє її без вибору.
+  // При prefers-reduced-motion колесо одразу стає на випадковий смак, без розкручування.
+  const RL_KEY = 'sensetea-ruletka';
+  const RL = { on: false, fn: null };
+  function rlPick() {
+    if (!M.loaded) return null;
+    const p = pool();
+    let list = [];
+    if (S.mode === 'expert') {
+      list = $$('#wheel .seg.note').map(g => g.dataset.key).filter((k, i, a) => a.indexOf(k) === i)
+        .map(k => ({ key: k, geo: (M.cards.get(k) || {}).geo })).filter(x => x.geo && p.some(t => t.tastes.has(x.key)));
+    }
+    if (!list.length) list = (W.secs || []).filter(x => x.geo && p.some(t => t.sectors.has(x.key))).map(x => ({ key: x.key, geo: x.geo }));
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
+  function rlPoke(on) { const b = $('#hubFix'); if (b) b.classList.toggle('is-poking', !!on && !reduceMotion.matches); }
+  function rlCancel() {
+    RL.on = false; RL.fn = null;
+    const b = $('#hubFix');
+    if (b) b.classList.remove('is-spinning');
+  }
+  function rlSpin() {
+    if (RL.on) return;
+    try { sessionStorage.setItem(RL_KEY, '1'); } catch (e) { /* приватний режим */ }
+    rlPoke(false);
+    const pick = rlPick();
+    if (!pick) return;
+    hideTip();
+    RL.on = true; $('#hubFix').classList.add('is-spinning');
+    SP.vel = null; ASK.lucky = false;
+    const g = pick.geo, half = (g.a1 - g.a0) / 2;
+    const aim = g.th + (Math.random() * 2 - 1) * half * 0.4; // не завжди точно в середину, як справжня рулетка
+    const from = SP.phi, turns = reduceMotion.matches ? 0 : 4 + Math.floor(Math.random() * 2);
+    const d = ((((-aim - from) % 360) + 360) % 360) + 360 * turns;
+    if (reduceMotion.matches) { SP.phi = from + d; spinApply(); rlLand(pick.key); return; }
+    const t0 = performance.now(), dur = 4300 + Math.random() * 700, back = 8, w = 0.06;
+    const fn = t => { // замах назад (6 % часу), далі розгін і довге гальмування (ease-out у четвертому степені)
+      const q = Math.min(1, Math.max(0, (t - t0) / dur));
+      SP.phi = q < w ? from - back * Math.sin(q / w * Math.PI / 2) : from - back + (d + back) * (1 - (1 - (q - w) / (1 - w)) ** 4);
+      if (q >= 1) { ASK.tween = null; rlLand(pick.key); }
+    };
+    RL.fn = fn; ASK.tween = fn;
+    spinKick();
+  }
+  function rlLand(key) {
+    rlCancel();
+    spinHold(15000);
+    S.sel = [key]; S.panel = null;
+    track('wheel_roulette', { taste: key, name: nameOf(key), mode: S.mode === 'expert' ? 'znavtsi' : 'znaiomstvo' });
+    update();
+    const n = (S.rows || []).length;
+    sayNow(`Випало: ${nameOf(key)}. ${n} ${teasWord(n)}`);
+  }
+  function rlSetup() {
+    const b = $('#hubFix');
+    if (!b) return;
+    let seen = null;
+    try { seen = sessionStorage.getItem(RL_KEY); } catch (e) { /* приватний режим */ }
+    rlPoke(!seen);
+    b.addEventListener('pointerdown', () => rlPoke(false));
+  }
+
   /* ================= Обертання колеса ================= */
   // Колесо повільно крутиться; швидкість — «Стоп · Повільно · Швидше» під колесом (вибір пам'ятає браузер).
   // Колесо можна крутнути пальцем або мишею: сильніший змах розкручує швидше, далі швидкість повертається до вибраної.
@@ -771,6 +839,7 @@
   function spinKick() { if (!SP.raf) { SP.last = performance.now(); SP.raf = requestAnimationFrame(spinFrame); } }
   function spinFrame(t) {
     SP.raf = 0;
+    if (RL.on && ASK.tween !== RL.fn) rlCancel(); // рулетку перебила інша дія колеса
     const dt = Math.min(0.1, Math.max(0, (t - SP.last) / 1000)); SP.last = t;
     const base = SPEEDS[SP.speed] || 0;
     if (SP.drag && SP.drag.moved) { SP.raf = requestAnimationFrame(spinFrame); return; }
@@ -829,8 +898,9 @@
     box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') SP.hover = true; });
     box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') SP.hover = false; });
     box.addEventListener('pointerdown', e => {
-      if (e.button > 0) return;
+      if (e.button > 0 || (e.target.closest && e.target.closest('#hubFix'))) return; // монета — кнопка рулетки, не ручка колеса
       SP.vel = null; ASK.lucky = false; ASK.tween = null; // дотик зупиняє розкручене колесо
+      if (RL.on) rlCancel();
       SP.drag = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, a: ang(e), phi0: SP.phi, moved: false, skip: false, samples: [[performance.now(), SP.phi]] };
     });
     box.addEventListener('pointermove', e => {
@@ -1932,6 +2002,7 @@
   document.addEventListener('click', e => {
     if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
     const t = e.target;
+    if (t.closest('#hubFix')) { rlSpin(); return; }
     if (V.open && t.closest('#viewer') && !t.closest('button, img')) { viewerClose(); return; }
     if (C.open && t.closest('#cartScrim')) { cartClose(); return; }
     const seg = t.closest('#wheel .seg[role="button"]');
@@ -2194,6 +2265,7 @@
     stylSetup();
     plShow();
     spinSetup();
+    rlSetup();
     askSetup();
     cartLoad();
     cartPaint();

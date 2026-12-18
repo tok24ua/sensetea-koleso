@@ -126,7 +126,7 @@ img { max-width: 100%; }
 .wheel-shade[hidden] { display: none; }
 .rim { fill: none; pointer-events: none; }
 .rim-hl { fill: none; stroke: #fff6e6; stroke-opacity: .5; stroke-width: .8; pointer-events: none; }
-.wheel-box[data-styl="obiem"] .hub-fix, .wheel-box[data-styl="zmish"] .hub-fix, .wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #743420, 0 0 0 5px var(--sep), 0 3px 6px 5px rgba(43, 29, 22, .14); }
+.wheel-box[data-styl="obiem"] .hub-fix, .wheel-box[data-styl="zmish"] .hub-fix, .wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #743420, 0 0 0 5px var(--sep), 0 3px 6px 5px rgba(43, 29, 22, .14), var(--hub-lift); }
 /* Платівка: відблиск, що не крутиться (wheel.js повертає його назад), лише на доріжках — від монети до краю */
 .wheel-sheen { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: conic-gradient(from 290deg, rgba(255, 250, 240, 0) 0deg, rgba(255, 250, 240, .04) 14deg, rgba(255, 250, 240, .12) 28deg, rgba(255, 250, 240, .04) 42deg, rgba(255, 250, 240, 0) 58deg,
@@ -141,7 +141,7 @@ img { max-width: 100%; }
 .wheel-box[data-styl="plativka"] .seg.on .glow { fill: url(#selGlowD); }
 .wheel-box[data-styl="plativka"] .seg .pdot { fill: var(--nastii); }
 .wheel-box[data-styl="plativka"] .seg .fill { stroke: #120c0a; }
-.wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #120c0a, 0 0 0 5px #2a1f1b, 0 3px 6px 5px rgba(43, 29, 22, .2); }
+.wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #120c0a, 0 0 0 5px #2a1f1b, 0 3px 6px 5px rgba(43, 29, 22, .2), var(--hub-lift); }
 .wheel-box[data-styl="plativka"] .rim-hl { stroke-opacity: .22; }
 .hub-coin { will-change: transform; }
 .wheel-box[data-styl="obiem"] .seg .fill { stroke-width: 2.5; }
@@ -154,7 +154,19 @@ img { max-width: 100%; }
 .player[hidden] { display: none; }
 .pl-title { margin: 0 0 6px; font: 700 18px/22px var(--display); color: var(--puer); }
 .pl-frame { display: block; width: 100%; height: 120px; border: 0; border-radius: 4px; background: var(--moloko); }
-.hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
+.hub-fix { --hub-lift: 0 9px 14px -3px rgba(43, 29, 22, .36); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transform-origin: 0 0; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22), var(--hub-lift); pointer-events: none; }
+/* Монета-кнопка «рулетка» (WEB-151, ТЗ Юрія 18.12): натиснув — колесо розкручується, як рулетка, і саме обирає смак.
+   Читається як кнопка: піднята над колесом (нижній шар тіні --hub-lift, під кільцями), під мишею трохи вище,
+   під пальцем і поки колесо крутиться — втиснута. Поки її ще не натискали, раз на 4 с сама легенько «натискається»
+   (hub-poke, клас .is-poking ставить wheel.js). Зсув і стиск — окремими властивостями translate і scale:
+   transform центрує кружок, тому transform-origin 0 0 — так стиск іде від середини монети. */
+.hub-btn { padding: 0; margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: translate .16s ease, scale .16s ease, box-shadow .16s ease; }
+.hub-btn.is-poking { animation: hub-poke 4s ease-in-out 1.5s infinite; }
+@media (hover: hover) { .hub-btn:hover { --hub-lift: 0 12px 16px -3px rgba(43, 29, 22, .38); translate: 0 -2px; animation: none; } }
+.hub-btn:active, .hub-btn.is-spinning { --hub-lift: 0 2px 3px rgba(43, 29, 22, .24); translate: 0 2px; scale: .96; animation: none; }
+.hub-btn:focus-visible { outline: 3px solid var(--puer); outline-offset: 6px; }
+@keyframes hub-poke { 0%, 70%, 100% { translate: 0 0; scale: 1; } 75% { translate: 0 3px; scale: .955; } 81% { translate: 0 -1px; scale: 1.012; } 86% { translate: 0 2px; scale: .97; } 92% { translate: 0 0; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .hub-btn { transition: none; } .hub-btn.is-poking { animation: none; } }
 .hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
 /* Картка з питанням над колесом і позначка, на яку вона показує (wheel.js, «Картка з питанням»).
    Висоту вмісту задає wheel.js за найдовшим варіантом, щоб колесо не стрибало, коли міняється кількість рядків. */
