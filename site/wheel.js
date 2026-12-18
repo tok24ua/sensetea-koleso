@@ -17,6 +17,8 @@
     useDraftTastes: true,
     cacheMinutes: 5,
     brewGrams: 5,
+    // Фасування, вибране у відкритій картці чаю, поки покупець не вибрав інше (якщо в чаю таке є)
+    defaultGrams: 50,
     demoNote: '', // @demo-note
     // Монета в центрі колеса: пласка дяньхунова з гаслом, як печатка (вибір Олега 18.12, варіант В).
     // Об'ємна без гасла: 'koleso-moneta.webp'
@@ -62,6 +64,7 @@
     (d.states || []).forEach(s => {
       M.states.push(s); M.stateByKey.set(s.key, s);
       M.stateByWord.set(s.key, s.key); M.stateByWord.set(s.name.toLowerCase(), s.key);
+      (s.aliases || []).forEach(a => M.stateByWord.set(String(a).toLowerCase(), s.key));
     });
     M.sectors = (d.sectors || []).slice().sort((a, b) => a.order - b.order)
       .map((s, i) => Object.assign({}, s, { i, notes: [], tint: TINTS[i % TINTS.length] }));
@@ -93,6 +96,18 @@
     for (const s of M.states) if ((s.categories || []).some(x => c.includes(x))) return s.key;
     return null;
   }
+  // Запасна розкладка, поки в таблиці для чаю немає станів: стан, що пасує виду як другий (cards.json → states[].also),
+  // позначці GABA (alsoGaba) чи витриманому чаю (alsoAged: види й скільки років). Стани з таблиці мають перевагу.
+  function stateAlso(cat, gaba, year, not) {
+    const c = cat.toLowerCase(), age = Number(year) > 0 ? new Date().getFullYear() - Number(year) : 0;
+    for (const s of M.states) {
+      if (s.key === not) continue;
+      if ((s.also || []).some(x => c.includes(x))) return s.key;
+      if (s.alsoGaba && gaba) return s.key;
+      if (s.alsoAged && age >= s.alsoAged.years && (s.alsoAged.categories || []).some(x => c.includes(x))) return s.key;
+    }
+    return null;
+  }
   const toList = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim().toLowerCase()).filter(Boolean);
 
   function normTea(t) {
@@ -105,8 +120,9 @@
     if (!own.length && CONFIG.useDraftTastes && M.draft[t.series]) ids = toList(M.draft[t.series]).filter(id => M.cards.has(id));
     ids = Array.from(new Set(ids));
     const st = toList(t.states).map(w => M.stateByWord.get(w)).filter(Boolean);
-    const main = st[0] || stateByCategory(category);
-    const extra = st.find(x => x !== main) || null;
+    const byCat = st.length ? null : stateByCategory(category);
+    const main = st[0] || byCat || stateAlso(category, gaba, t.year, null);
+    const extra = st.length ? (st.find(x => x !== main) || null) : stateAlso(category, gaba, t.year, main);
     const avail = Number(t.availableGrams) || 0;
     const byGrams = new Map();
     (t.packs || []).forEach(p => {
@@ -499,7 +515,21 @@
       }));
       mi.innerHTML = '';
       $('#askIn').style.minHeight = Math.ceil(h) + 'px';
+      fitCol();
     }, 80);
+  }
+  // На комп'ютері колонка з колесом така завширшки, щоб колесо було якомога більшим і цілим влазило в екран:
+  // 100vh мінус усе, що над колесом (--wheel-over у wheel.css). Висота картки залежить від ширини, тож міряємо по факту.
+  let fitN = 0, fitT = 0;
+  function fitCol() {
+    const cols = $('.cols'), col = $('.wheel-col'), box = $('#wheelBox');
+    if (!cols || !col || !box) return;
+    if (window.innerWidth < 960) { cols.style.removeProperty('--wheel-over'); return; }
+    const over = Math.round(box.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop) + 12;
+    const cur = parseFloat(cols.style.getPropertyValue('--wheel-over')) || 0;
+    if (Math.abs(over - cur) < 2 || fitN > 6) return;
+    fitN++; clearTimeout(fitT); fitT = setTimeout(() => { fitN = 0; }, 1500); // не більше кількох підгонок поспіль
+    cols.style.setProperty('--wheel-over', over + 'px');
   }
   // Повернути колесо так, щоб сектор став під позначку (завжди вперед, за ходом обертання)
   function askTurn(s, ms) {
@@ -787,7 +817,7 @@
   }
   function chosenPack(t) {
     const g = S.packs[t.sku];
-    return t.packs.find(p => p.grams === g) || t.packs[0];
+    return t.packs.find(p => p.grams === g) || t.packs.find(p => p.grams === CONFIG.defaultGrams) || t.packs[0];
   }
   function tgLink(base, text) {
     const u = String(base).replace(/\/+$/, '');
@@ -1523,7 +1553,11 @@
     S.rows = M.loaded ? computeRows(p) : [];
     if (S.found && !M.teas.some(t => t.sku === S.found)) S.found = null;
     if (S.open && S.open !== S.found && !S.rows.some(r => r.t.sku === S.open)) S.open = null;
-    $$('.state').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stan === S.stan)));
+    $$('.state').forEach(b => {
+      const k = b.dataset.stan;
+      b.setAttribute('aria-pressed', String(k === S.stan));
+      b.hidden = M.loaded && k !== S.stan && !M.teas.some(t => t.main === k || t.extra === k); // стану без чаю в наявності не видно
+    });
     $$('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
     buildTypes();
     const v = visibleLayout();

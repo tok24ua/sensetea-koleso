@@ -49,7 +49,9 @@ img { max-width: 100%; }
 .hero-in { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
 /* Монета в шапці — основна кругла з гаслом у затверджених кольорах (sensetea-coin.svg), трохи приглушена: 85 % */
 .coin { display: block; width: 88px; height: 88px; opacity: .85; }
-.hero h1 { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); color: var(--dianhong); text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
+.hero-title { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); color: var(--dianhong); text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
+/* Заголовок сторінки — над вибором стану; напис у шапці — звичайний текст у стилі заголовка */
+.page-title { margin: 0 0 14px; font: 700 30px/34px var(--display); color: var(--puer); }
 .lead { margin: 0; max-width: 30em; font-size: 17px; line-height: 26px; color: var(--t82); }
 
 /* ---- Сітка сторінки ---- */
@@ -59,16 +61,20 @@ img { max-width: 100%; }
 /* ---- Фільтр станів: печатка StateBadge 2.0 — дяньхун з фактурою відтиску ---- */
 .states { margin: 0 0 20px; }
 .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.state[hidden] { display: none; }
 .state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 44px; padding: 12px; text-align: left; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s ease, color .18s ease; }
 .seal { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .mark { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 3px; background: var(--dianhong); color: var(--moloko); font: 400 24px/1 var(--cjk);
   -webkit-mask: url("pechatka-faktura.svg") center / 100% 100% no-repeat; mask: url("pechatka-faktura.svg") center / 100% 100% no-repeat; }
 .word { font: 700 21px/24px var(--display); }
+@media (max-width: 419px) { .state { padding: 12px 10px; } .state .seal { gap: 8px; } .state .word { font-size: 19px; } } /* «медитація» влазить у вузьку плитку */
 .line { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 /* Вибраний стан: папір svitlyi, рамка dianhong 2 px (1 px рамки + 1 px тіні — без зсуву), depth-1, текст puer */
 .state[aria-pressed="true"] { background: var(--svitlyi); border-color: var(--dianhong); box-shadow: inset 0 0 0 1px var(--dianhong), var(--depth-1); color: var(--puer); }
 
 /* ---- Перемикач режиму: активний — Chip 2.0 (dianhong, depth-1) ---- */
+/* Заклик над колесом. Смайлик — прохання Юрія 18.12, єдиний виняток із правила «без емодзі» */
+.spin-me { margin: 0 0 8px; font: 700 22px/28px var(--display); color: var(--puer); }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--svitlyi); border-radius: 4px; }
 .mode { min-height: 46px; padding: 4px 8px; border: 0; border-radius: 3px; background: transparent; color: var(--puer); font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; touch-action: manipulation; }
 .mode[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); box-shadow: var(--depth-1); }
@@ -291,7 +297,10 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .manual-text { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: 400 16px/24px var(--text); color: var(--puer); resize: vertical; }
 
 /* ---- Пошук чаю: поле-папір, список підказок — папір depth-1 ---- */
-.search { max-width: 560px; margin: 0 0 20px; }
+/* Пошук стоїть над списком чаїв, у колонці результатів */
+.search { max-width: 560px; margin: 28px 0 20px; }
+.search + .chosen { margin-top: 0; }
+.search + .chosen[hidden] + .results-title { margin-top: 0; }
 .search .label { display: block; }
 .search-box { position: relative; }
 .search-input { display: block; width: 100%; height: 48px; margin: 0; padding: 0 48px 0 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--depth-1); font: 400 17px/24px var(--text); color: var(--puer); -webkit-appearance: none; appearance: none; }
@@ -324,10 +333,11 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .tea { scroll-margin-top: 16px; }
 
 /* ---- Фото чаю (mobile first). Головне фото — у рамці 4 : 3 у рідних пропорціях, без обрізання; мініатюри — квадрати ---- */
-.tea.has-foto:not(.open) { display: grid; grid-template-columns: minmax(0, 1fr) 72px; column-gap: 12px; align-items: start; }
-.tea.has-foto:not(.open) > * { grid-column: 1; }
+/* Згорнута картка: фото ліворуч, одразу біля назви */
+.tea.has-foto:not(.open) { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.tea.has-foto:not(.open) > * { grid-column: 2; }
 .tea.has-foto:not(.open) > .gaba { justify-self: start; }
-.tea.has-foto:not(.open) > .tea-thumb { grid-column: 2; grid-row: 1 / span 3; }
+.tea.has-foto:not(.open) > .tea-thumb { grid-column: 1; grid-row: 1 / span 3; }
 .tea.has-foto:not(.open) > .notes, .tea.has-foto:not(.open) > .match, .tea.has-foto:not(.open) > .buy { grid-column: 1 / -1; }
 .tea-thumb { display: block; width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; background: var(--atlas); box-shadow: var(--depth-1); }
 .gallery { max-width: 520px; margin: 0 0 18px; }
@@ -380,30 +390,34 @@ html.locked { overflow: hidden; }
   .scene { object-position: right top; }
   .hero::before { background: linear-gradient(90deg, rgba(243, 235, 221, .75) 0, rgba(243, 235, 221, .45) 45%, rgba(243, 235, 221, 0) 70%), linear-gradient(180deg, rgba(243, 235, 221, 0) 55%, var(--moloko) 100%); }
   .hero { padding: 28px 0 52px; }
-  .hero h1 { font-size: 48px; }
+  .hero-title { font-size: 48px; }
   .lead { font-size: 20px; line-height: 30px; }
-  .state-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .page-title { font-size: 36px; line-height: 40px; }
+  .state-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .foot-card { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 @media (min-width: 960px) {
   .hero { padding: 24px 0 28px; }
   .hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
   .coin { grid-row: span 2; width: 112px; height: 112px; }
-  .hero h1 { margin: 0; max-width: none; }
+  .hero-title { margin: 0; max-width: none; }
   .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
   .state { padding: 12px 14px; gap: 6px; }
   /* Ліва колонка така завширшки, щоб колесо було якомога більшим і влазило у висоту екрана; коло йде до її країв */
-  .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - 324px), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
-  .wheel-col { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 8px; }
+  .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - var(--wheel-over, 218px)), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .wheel-col { container-type: inline-size; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 8px; }
   .wheel-box { max-width: none; }
-  .ask { margin-bottom: 20px; padding: 10px 14px 12px; }
+  .ask { margin-bottom: 16px; padding: 8px 14px 8px; }
+  .spin-me { margin-bottom: 6px; font-size: 20px; line-height: 24px; }
   .modes { margin-bottom: 12px; }
   .ask-q { font-size: 20px; line-height: 26px; }
   .chosen { margin-top: 0; }
+  .search { margin-top: 0; }
   .results-col > .results-title:first-child, .chosen[hidden] + .results-title { margin-top: 0; }
   .tea { padding: 20px; }
   .tea-name { font-size: 26px; line-height: 30px; }
-  .tea.has-foto:not(.open) { grid-template-columns: minmax(0, 1fr) 96px; }
+  .tea.has-foto:not(.open) { grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; }
+  .tea:not(.open) .buy { justify-content: flex-start; gap: 20px; } /* кнопка поруч із ціною, а не біля дальнього краю */
   .tea-thumb { width: 96px; height: 96px; }
   .g-thumb { width: 64px; height: 64px; }
   .viewer-stage { padding: 24px; }
@@ -415,14 +429,20 @@ html.locked { overflow: hidden; }
   .cart-acts { flex-direction: row; flex-wrap: wrap; }
   .cart-acts .btn { width: auto; flex: 1 1 auto; }
 }
-/* Високий екран: картка з питанням — в один ряд із кнопками (≈150 px), тож колесо може бути більшим.
-   На нижчому екрані картка складена стовпчиком (до ≈220 px), і під неї лишено більше місця. */
-@media (min-width: 960px) and (min-height: 872px) {
-  .cols { grid-template-columns: clamp(420px, calc(100vh - 252px), 58%) minmax(0, 1fr); }
-  .ask-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
-  .ask-acts { margin-top: 0; flex-wrap: nowrap; }
-  .ask-acts .btn { padding: 0 12px; }
-  .ask-tip { grid-column: 1 / -1; }
+/* Комп'ютер: картка з питанням якомога нижча, щоб колесу лишилось більше місця. Чай-підказка — рядком-посиланням;
+   у колонці від 500 px назва смаку й кнопки стоять в один ряд, питання — під ними на всю ширину. */
+@media (min-width: 960px) {
+  .ask-tip { min-height: 28px; margin-top: 4px; padding: 2px 0; background: none; border: 0; border-radius: 2px; font-size: 16px; }
+  .ask-tip b { color: var(--dianhong); text-decoration: underline; text-underline-offset: 3px; }
+}
+@container (min-width: 500px) {
+  .ask-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+  .ask-text { display: contents; }
+  .ask-kicker { grid-column: 1; grid-row: 1; }
+  .ask-acts { grid-column: 2; grid-row: 1; margin-top: 0; flex-wrap: nowrap; }
+  .ask-acts .btn { flex: 0 0 auto; padding: 0 10px; }
+  .ask-q { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
+  .ask-tip { grid-column: 1 / -1; grid-row: 3; }
 }
 @media (min-width: 1200px) { .cols { gap: 48px; } }
 @media (min-width: 1280px) { :root { --pad: 64px; } }
