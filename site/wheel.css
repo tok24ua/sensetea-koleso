@@ -93,8 +93,8 @@ img { max-width: 100%; }
 #wheel { transform-origin: 50% 50%; will-change: transform; }
 .hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
 .hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
-.spin-ctl { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; margin: 12px auto 0; padding: 4px; background: var(--svitlyi); border-radius: 4px; }
-.spin-lab { padding: 0 8px 0 6px; font-size: 14px; font-weight: 600; color: var(--puer); }
+.spin-lab { margin: 14px 0 6px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
+.spin-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--svitlyi); border-radius: 4px; }
 .spin { min-height: 44px; padding: 0 14px; border: 0; border-radius: 3px; background: transparent; color: var(--puer); font: 600 16px/20px var(--text); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .spin[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); box-shadow: var(--depth-1); }
 #wheel.swap { opacity: 0; transition: none; }
