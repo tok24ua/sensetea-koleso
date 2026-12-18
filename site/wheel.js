@@ -515,21 +515,7 @@
       }));
       mi.innerHTML = '';
       $('#askIn').style.minHeight = Math.ceil(h) + 'px';
-      fitCol();
     }, 80);
-  }
-  // На комп'ютері колонка з колесом така завширшки, щоб колесо було якомога більшим і цілим влазило в екран:
-  // 100vh мінус усе, що над колесом (--wheel-over у wheel.css). Висота картки залежить від ширини, тож міряємо по факту.
-  let fitN = 0, fitT = 0;
-  function fitCol() {
-    const cols = $('.cols'), col = $('.wheel-col'), box = $('#wheelBox');
-    if (!cols || !col || !box) return;
-    if (window.innerWidth < 960) { cols.style.removeProperty('--wheel-over'); return; }
-    const over = Math.round(box.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop) + 12;
-    const cur = parseFloat(cols.style.getPropertyValue('--wheel-over')) || 0;
-    if (Math.abs(over - cur) < 2 || fitN > 6) return;
-    fitN++; clearTimeout(fitT); fitT = setTimeout(() => { fitN = 0; }, 1500); // не більше кількох підгонок поспіль
-    cols.style.setProperty('--wheel-over', over + 'px');
   }
   // Повернути колесо так, щоб сектор став під позначку (завжди вперед, за ходом обертання)
   function askTurn(s, ms) {
