@@ -813,7 +813,8 @@
   // За prefers-reduced-motion — «Стоп», доки людина сама не ввімкне обертання.
   const SPIN_KEY = 'sensetea-obertannia';
   const SPEEDS = { stop: 0, slow: 360 / 110 * 1.2, fast: 360 / 45 * 1.2 }; // на 20 % швидше за початкові (Юрій 18.12): оберт ≈ 92 с і ≈ 38 с
-  const SP = { speed: 'slow', phi: 0, q: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
+  const FLIP = 16; // на скільки градусів підпис має відійти за вертикаль, щоб перевернутись (сектор під позначкою — ±15°)
+  const SP = { speed: 'slow', phi: 0, w: 0, tw: 0, pw: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
   function spinApply(force) {
     const svg = $('#wheel'), rot = $('#wheelRot');
     if (!svg || !rot) return;
@@ -822,19 +823,31 @@
     if (force) { SP.lbls = $$('.lbl[data-th]', svg); SP.cnts = $$('.cnt[data-cx]', svg); SP.sheen = $('#wheelSheen'); }
     coinTurn(SP.phi);
     if (SP.sheen && !SP.sheen.hidden) SP.sheen.style.transform = SP.phi ? `rotate(${(-SP.phi).toFixed(2)}deg)` : '';
+    // Швидкість обертання (°/с, згладжена): на швидкому колесі підпис перевертається одразу — рух і так змазує текст
+    const now = performance.now(), dt = now - (SP.tw || 0);
+    if (dt > 0 && dt < 250) SP.w = 0.75 * SP.w + 0.25 * Math.abs(((SP.phi - SP.pw + 540) % 360) - 180) / dt * 1000;
+    else SP.w = 0;
+    SP.tw = now; SP.pw = SP.phi;
+    // Підписи перевертаються, щоб завжди читались (права половина — від центру назовні, ліва — до центру). Перевертається
+    // підпис не точно на вертикалі, а коли відійде за неї на FLIP° (у будь-який бік): підпис смаку під позначкою вгорі
+    // не смикається. Переворот м'який: підпис гасне за 0,14 с, повертається й проявляється за 0,26 с (CSS .lbl.flip);
+    // на швидкому колесі, при зменшеному русі й після перебудови — одразу.
     SP.lbls.forEach(t => {
-      const h = ((Number(t.dataset.th) + SP.phi) % 360 + 360) % 360 < 180 ? '0' : '1';
+      const A = ((Number(t.dataset.th) + SP.phi) % 360 + 360) % 360, right = A < 180;
+      let h = right ? '0' : '1';
+      if (!force && t.dataset.h && h !== t.dataset.h && (right ? Math.min(A, 180 - A) : Math.min(A - 180, 360 - A)) < FLIP) h = t.dataset.h;
       if (force || t.dataset.h !== h) {
         t.dataset.h = h;
-        t.setAttribute('transform', `translate(${t.dataset.x} ${t.dataset.y}) rotate(${f2(Number(t.dataset.th) + (h === '1' ? 90 : -90))})`);
+        const set = () => t.setAttribute('transform', `translate(${t.dataset.x} ${t.dataset.y}) rotate(${f2(Number(t.dataset.th) + (h === '1' ? 90 : -90))})`);
+        clearTimeout(t._flip);
+        if (force || reduceMotion.matches || SP.w > 240) { set(); t.classList.remove('flip'); }
+        else { t.classList.add('flip'); t._flip = setTimeout(() => { set(); t.classList.remove('flip'); }, 150); }
       }
     });
     askShow();
-    const q = Math.round(SP.phi / 90) % 4;
-    if (force || q !== SP.q) {
-      SP.q = q;
-      SP.cnts.forEach(t => { if (q) t.setAttribute('transform', `rotate(${-q * 90} ${t.dataset.cx} ${t.dataset.cy})`); else t.removeAttribute('transform'); });
-    }
+    // Числа стоять рівно весь час: плавно повертаються назустріч колесу (раніше — стрибками по 90°)
+    const nr = f2(-SP.phi);
+    SP.cnts.forEach(t => t.setAttribute('transform', `rotate(${nr} ${t.dataset.cx} ${t.dataset.cy})`));
   }
   function spinKick() { if (!SP.raf) { SP.last = performance.now(); SP.raf = requestAnimationFrame(spinFrame); } }
   function spinFrame(t) {
