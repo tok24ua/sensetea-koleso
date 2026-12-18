@@ -47,7 +47,8 @@ img { max-width: 100%; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(180deg, rgba(243, 235, 221, 0) 30%, rgba(243, 235, 221, .7) 72%, var(--moloko) 100%); }
 .hero-in { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
-.coin { display: block; width: 72px; height: 72px; }
+/* Монета в шапці — основна кругла з гаслом у затверджених кольорах (sensetea-coin.svg), трохи приглушена: 85 % */
+.coin { display: block; width: 88px; height: 88px; opacity: .85; }
 .hero h1 { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); color: var(--dianhong); text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
 .lead { margin: 0; max-width: 30em; font-size: 17px; line-height: 26px; color: var(--t82); }
 
@@ -363,7 +364,7 @@ html.locked { overflow: hidden; }
 @media (min-width: 960px) {
   .hero { padding: 24px 0 28px; }
   .hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
-  .coin { grid-row: span 2; width: 96px; height: 96px; }
+  .coin { grid-row: span 2; width: 112px; height: 112px; }
   .hero h1 { margin: 0; max-width: none; }
   .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
   .state { padding: 12px 14px; gap: 6px; }
