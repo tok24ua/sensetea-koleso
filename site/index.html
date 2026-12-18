@@ -18,7 +18,7 @@
     <img class="scene" src="hero.svg" alt="" aria-hidden="true" decoding="async" fetchpriority="high">
   </picture>
   <div class="hero-in">
-    <img class="coin" src="sensetea-coin.svg" width="88" height="88" alt="SenseTea — Пробуди свої відчуття">
+    <img class="coin" src="sensetea-coin-stamp.svg" width="88" height="88" alt="SenseTea — Пробуди свої відчуття">
     <p class="hero-title">Обери чай за відчуттям</p>
     <p class="lead">Обери стан, вид чаю і смаки. Показуємо лише чаї, які зараз є в наявності.</p>
   </div>
@@ -76,7 +76,7 @@
       </section>
       <div class="wheel-box" id="wheelBox">
         <div class="wheel-mark" id="wheelMark" aria-hidden="true" hidden></div>
-        <div class="wheel-spin"><div class="wheel-shade" id="wheelShade" aria-hidden="true" hidden></div><div class="wheel-rot" id="wheelRot"><canvas class="wheel-tex" id="wheelTex" width="1" height="1" aria-hidden="true"></canvas><svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg></div></div>
+        <div class="wheel-spin"><div class="wheel-shade" id="wheelShade" aria-hidden="true" hidden></div><div class="wheel-rot" id="wheelRot"><canvas class="wheel-tex" id="wheelTex" width="1" height="1" aria-hidden="true"></canvas><div class="wheel-sheen" id="wheelSheen" aria-hidden="true" hidden></div><svg id="wheel" role="group" aria-label="Колесо смаків" focusable="false"></svg></div></div>
         <div class="hub-fix" id="hubFix" aria-hidden="true"><img class="hub-coin" src="koleso-moneta-plaska.svg" alt=""></div>
       </div>
       <p class="spin-lab" id="spinLab">Обертання колеса</p>
@@ -90,6 +90,15 @@
         <button class="spin" type="button" data-styl="akvarel" aria-pressed="true">Акварель</button>
         <button class="spin" type="button" data-styl="obiem" aria-pressed="false">Об’ємний</button>
         <button class="spin" type="button" data-styl="zmish" aria-pressed="false">Змішаний</button>
+        <button class="spin" type="button" data-styl="plativka" aria-pressed="false">Платівка</button>
+      </div>
+      <div class="player" id="player" role="group" aria-label="Програвач" hidden>
+        <button class="btn btn-outline pl-btn" type="button" id="plBtn" aria-pressed="false">Грати</button>
+        <div class="pl-info">
+          <p class="pl-title">«Вечірнє світло» <span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i></span></p>
+          <p class="pl-sub" id="plNote">Мелодія SenseTea в настрої старого кіно</p>
+        </div>
+        <label class="pl-vol"><span class="sr">Гучність</span><input type="range" id="plVol" min="0" max="100" value="60"></label>
       </div>
       <p class="wheel-hint" id="wheelHint">Торкнися смаку, щоб звузити список. Можна кілька.</p>
       <div class="panel" id="panel" data-zone="panel" hidden></div>

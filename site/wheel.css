@@ -39,20 +39,23 @@ img { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .btn:active, .pack input:active + span { transform: none; } }
 
 /* ---- Шапка і сцена ---- */
-.hero { position: relative; overflow: hidden; padding: 20px 0 40px; }
+.hero { position: relative; overflow: hidden; padding: 14px 0 22px; }
 /* Фон шапки — hero.svg з конструктора фонів (набір «Огляд чаю», зерно 1531). Обрізка як xMaxYMax slice:
    на телефоні видно все (сонце й журавлі праворуч, гори внизу); у низькій широкій шапці — верх із сонцем і журавлями. */
 .scene { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; pointer-events: none; }
 /* Туман під текстом і плавний перехід у тло сторінки: текст читається без тіні */
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(243, 235, 221, 0) 30%, rgba(243, 235, 221, .7) 72%, var(--moloko) 100%); }
+  background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(243, 235, 221, .7) 0, rgba(243, 235, 221, 0) 100%), linear-gradient(180deg, rgba(243, 235, 221, 0) 30%, rgba(243, 235, 221, .7) 72%, var(--moloko) 100%); }
 .hero-in { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
-/* Монета в шапці — основна кругла з гаслом у затверджених кольорах (sensetea-coin.svg), трохи приглушена: 85 % */
-.coin { display: block; width: 88px; height: 88px; opacity: .85; }
-.hero-title { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); color: var(--dianhong); text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
-/* Заголовок сторінки — над вибором стану; напис у шапці — звичайний текст у стилі заголовка */
-.page-title { margin: 0 0 14px; font: 700 30px/34px var(--display); color: var(--puer); }
-.lead { margin: 0; max-width: 30em; font-size: 17px; line-height: 26px; color: var(--t82); }
+/* Монета в шапці — лінійний штамп дяньхуну (sensetea-coin-stamp.svg) на кремовому тлі шапки, світліша: 75 %
+   (рішення Юрія 18.12: не темна монета, а світла під колір тла з легкочервоними обідками).
+   Шапка нижча: монета ліворуч, напис «Обери чай за відчуттям» і пояснення — по центру (Олег і Юрій 18.12). */
+.hero-in { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; column-gap: 8px; align-items: center; }
+.coin { display: block; grid-column: 1; width: 56px; height: 56px; opacity: .75; }
+.hero-title { grid-column: 2; margin: 0; font: 700 28px/1.12 var(--display); color: var(--dianhong); text-align: center; text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
+/* Заголовок сторінки — над вибором стану, по центру; напис у шапці — звичайний текст у стилі заголовка */
+.page-title { margin: 0 0 14px; font: 700 30px/34px var(--display); color: var(--puer); text-align: center; }
+.lead { grid-column: 1 / -1; margin: 10px auto 0; max-width: 30em; font-size: 17px; line-height: 25px; color: var(--t82); text-align: center; }
 
 /* ---- Сітка сторінки ---- */
 .wrap { max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
@@ -62,13 +65,25 @@ img { max-width: 100%; }
 .states { margin: 0 0 20px; }
 .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .state[hidden] { display: none; }
-.state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 44px; padding: 12px; text-align: left; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s ease, color .18s ease; }
+/* Плашка стану (Олег 18.12): велика печатка ліворуч на всю висоту плашки, праворуч — слово стану дяньхуном і пояснення puer.
+   На телефоні до 499 px — печатка зверху по центру, під нею слово й пояснення: «медитативний» інакше не влазить. */
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; row-gap: 2px; align-items: center; min-height: 44px; padding: 12px; text-align: left; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .18s ease, color .18s ease; }
+.state .seal { display: contents; }
+.state .mark { grid-row: 1 / span 2; width: 56px; height: 56px; font-size: 38px; }
+.state .word { align-self: end; color: var(--dianhong); font-size: 21px; line-height: 24px; }
+.state .line { align-self: start; grid-column: 2; color: var(--puer); }
 .seal { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .mark { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 3px; background: var(--dianhong); color: var(--moloko); font: 400 24px/1 var(--cjk);
   -webkit-mask: url("pechatka-faktura.svg") center / 100% 100% no-repeat; mask: url("pechatka-faktura.svg") center / 100% 100% no-repeat; }
 .word { font: 700 21px/24px var(--display); }
-@media (max-width: 499px) { .state { padding: 12px 8px; } .state .seal { gap: 6px; } .state .mark { width: 30px; height: 30px; font-size: 20px; } .state .word { font-size: 17px; } } /* «медитативний» влазить у вузьку плитку від 360 px */
+@media (max-width: 499px) {
+  .state { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: 2px; padding: 10px 6px; text-align: center; }
+  .state .mark { grid-row: auto; width: 44px; height: 44px; font-size: 30px; margin-bottom: 4px; }
+  .state .word { font-size: 17px; line-height: 20px; }
+  .state .line { grid-column: 1; font-size: 14px; line-height: 18px; }
+} /* «медитативний» влазить у вузьку плитку від 360 px */
 .line { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+@media (min-width: 960px) { .state .mark { width: 64px; height: 64px; font-size: 44px; } .state .word { font-size: 23px; line-height: 26px; } }
 /* Вибраний стан: папір svitlyi, рамка dianhong 2 px (1 px рамки + 1 px тіні — без зсуву), depth-1, текст puer */
 .state[aria-pressed="true"] { background: var(--svitlyi); border-color: var(--dianhong); box-shadow: inset 0 0 0 1px var(--dianhong), var(--depth-1); color: var(--puer); }
 
@@ -110,9 +125,38 @@ img { max-width: 100%; }
 .wheel-shade { position: absolute; border-radius: 50%; box-shadow: 0 4px 9px rgba(43, 29, 22, .3); pointer-events: none; }
 .wheel-shade[hidden] { display: none; }
 .rim { fill: none; pointer-events: none; }
-.rim-hl { fill: none; stroke: #fff6e6; stroke-opacity: .45; stroke-width: 1.2; pointer-events: none; }
-.wheel-box[data-styl="obiem"] .hub-fix, .wheel-box[data-styl="zmish"] .hub-fix { box-shadow: 0 0 0 3px #743420, 0 0 0 6px var(--sep), 0 3px 6px 6px rgba(43, 29, 22, .16); }
+.rim-hl { fill: none; stroke: #fff6e6; stroke-opacity: .5; stroke-width: .8; pointer-events: none; }
+.wheel-box[data-styl="obiem"] .hub-fix, .wheel-box[data-styl="zmish"] .hub-fix, .wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #743420, 0 0 0 5px var(--sep), 0 3px 6px 5px rgba(43, 29, 22, .14); }
+/* Платівка: відблиск, що не крутиться (wheel.js повертає його назад), лише на доріжках — від монети до краю */
+.wheel-sheen { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 290deg, rgba(255, 250, 240, 0) 0deg, rgba(255, 250, 240, .22) 14deg, rgba(255, 250, 240, .55) 28deg, rgba(255, 250, 240, .22) 42deg, rgba(255, 250, 240, 0) 58deg,
+    rgba(255, 250, 240, 0) 180deg, rgba(255, 250, 240, .18) 194deg, rgba(255, 250, 240, .45) 208deg, rgba(255, 250, 240, .18) 222deg, rgba(255, 250, 240, 0) 238deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent var(--sh-in, 25%), #000 calc(var(--sh-in, 25%) + 2%), #000 calc(var(--sh-out, 98%) - 1%), transparent var(--sh-out, 98%));
+  mask: radial-gradient(circle closest-side, transparent var(--sh-in, 25%), #000 calc(var(--sh-in, 25%) + 2%), #000 calc(var(--sh-out, 98%) - 1%), transparent var(--sh-out, 98%)); }
+.wheel-sheen[hidden] { display: none; }
 .wheel-box[data-styl="obiem"] .seg .fill { stroke-width: 2.5; }
+/* Перемикач стилю: чотири кнопки; на телефоні — два ряди по дві */
+#stylCtl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#stylCtl .spin { padding: 0 8px; }
+@media (max-width: 499px) { #stylCtl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Плеєр «Платівки»: папір depth-1, кнопка «Грати» — контурна; поки грає — три смужки ворушаться */
+.player { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
+.player[hidden] { display: none; }
+.pl-btn { flex: none; min-width: 96px; height: 44px; }
+.pl-btn[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); }
+.pl-info { flex: 1 1 auto; min-width: 0; }
+.pl-title { margin: 0; font: 700 18px/22px var(--display); color: var(--puer); }
+.pl-sub { margin: 2px 0 0; font-size: 14px; line-height: 18px; color: var(--t82); }
+.pl-vol { flex: 0 1 110px; display: flex; align-items: center; min-height: 44px; }
+.pl-vol input { width: 100%; accent-color: var(--dianhong); }
+.pl-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-left: 6px; vertical-align: 0; }
+.pl-eq i { display: block; width: 3px; height: 4px; border-radius: 1px; background: var(--dianhong); }
+.player.on .pl-eq i { animation: pl-eq .9s ease-in-out infinite alternate; }
+.player.on .pl-eq i:nth-child(2) { animation-delay: -.3s; }
+.player.on .pl-eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes pl-eq { from { height: 3px; } to { height: 12px; } }
+@media (prefers-reduced-motion: reduce) { .player.on .pl-eq i { animation: none; height: 8px; } }
+@media (max-width: 380px) { .pl-vol { display: none; } } /* на вузькому телефоні гучність — кнопками телефона */
 .hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
 .hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
 /* Картка з питанням над колесом і позначка, на яку вона показує (wheel.js, «Картка з питанням»).
@@ -152,9 +196,9 @@ img { max-width: 100%; }
 .seg.on .glow { display: inline; fill: url(#selGlow); }
 .seg.on .lbl { font-weight: 600; }
 /* Об'ємні стилі: підписи — Philosopher 700 з тисненням (світла тінь під літерами; читаються й без неї) */
-.wheel-box[data-styl="obiem"] .seg .lbl, .wheel-box[data-styl="zmish"] .seg .lbl { font-family: var(--display); font-weight: 700; text-shadow: 0 1px 0 rgba(255, 248, 236, .7), 0 0 3px rgba(255, 248, 236, .35); }
+.wheel-box[data-styl="obiem"] .seg .lbl, .wheel-box[data-styl="zmish"] .seg .lbl, .wheel-box[data-styl="plativka"] .seg .lbl { font-family: var(--display); font-weight: 700; text-shadow: 0 1px 0 rgba(255, 248, 236, .7), 0 0 3px rgba(255, 248, 236, .35); }
 .sel-arc { fill: none; stroke: var(--dianhong); stroke-linecap: butt; pointer-events: none; }
-.wheel-box[data-styl="obiem"] .sel-arc, .wheel-box[data-styl="zmish"] .sel-arc { stroke: var(--nastii); }
+.wheel-box[data-styl="obiem"] .sel-arc, .wheel-box[data-styl="zmish"] .sel-arc, .wheel-box[data-styl="plativka"] .sel-arc { stroke: var(--nastii); }
 .seg.off { cursor: default; }
 .seg.off .fill { fill: var(--muted); }
 .seg.off .cnt { visibility: hidden; }
@@ -170,7 +214,7 @@ img { max-width: 100%; }
 .ov-panel { stroke: var(--dianhong); stroke-width: 2.5; }
 .ov-hl { stroke: var(--dianhong); stroke-width: 2; stroke-dasharray: 4 3; }
 .ov-hl-u { stroke: none; }
-.wheel-box[data-styl="obiem"] .ov-hl-u, .wheel-box[data-styl="zmish"] .ov-hl-u { stroke: var(--sep); stroke-width: 4; }
+.wheel-box[data-styl="obiem"] .ov-hl-u, .wheel-box[data-styl="zmish"] .ov-hl-u, .wheel-box[data-styl="plativka"] .ov-hl-u { stroke: var(--sep); stroke-width: 4; }
 .wheel-hint { margin: 12px auto 0; text-align: center; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--t82); }
 
 /* ---- Чипи (Chip 2.0: вибраний — заливка dianhong, текст moloko, depth-1) ---- */
@@ -406,21 +450,24 @@ html.locked { overflow: hidden; }
 @media (min-width: 768px) {
   :root { --pad: 32px; }
   .scene { object-position: right top; }
-  .hero::before { background: linear-gradient(90deg, rgba(243, 235, 221, .75) 0, rgba(243, 235, 221, .45) 45%, rgba(243, 235, 221, 0) 70%), linear-gradient(180deg, rgba(243, 235, 221, 0) 55%, var(--moloko) 100%); }
-  .hero { padding: 28px 0 52px; }
-  .hero-title { font-size: 48px; }
-  .lead { font-size: 20px; line-height: 30px; }
+  /* Напис по центру: туман — овал посередині шапки (сонце праворуч на вузьких екранах ховається під нього), і перехід у тло внизу */
+  .hero::before { background: radial-gradient(ellipse 48% 90% at 50% 45%, rgba(243, 235, 221, .9) 0, rgba(243, 235, 221, .72) 55%, rgba(243, 235, 221, 0) 100%), linear-gradient(180deg, rgba(243, 235, 221, 0) 55%, var(--moloko) 100%); }
+  .hero { padding: 20px 0 30px; }
+  .hero-in { grid-template-columns: 84px minmax(0, 1fr) 84px; column-gap: 16px; }
+  .coin { width: 84px; height: 84px; }
+  .hero-title { font-size: 44px; }
+  .lead { font-size: 19px; line-height: 28px; max-width: min(36em, calc(100vw - 260px)); }
   .page-title { font-size: 36px; line-height: 40px; }
   .state-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .foot-card { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 @media (min-width: 960px) {
-  .hero { padding: 24px 0 28px; }
-  .hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
-  .coin { grid-row: span 2; width: 112px; height: 112px; }
-  .hero-title { margin: 0; max-width: none; }
-  .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
-  .state { padding: 12px 14px; gap: 6px; }
+  .hero { padding: 20px 0 24px; }
+  .hero-in { grid-template-columns: 96px minmax(0, 1fr) 96px; column-gap: 24px; }
+  .coin { grid-row: span 2; width: 96px; height: 96px; }
+  .hero-title { font-size: 46px; }
+  .lead { grid-column: 2; margin-top: 6px; max-width: min(44em, calc(100vw - 560px)); } /* по центру, не заходить на сонце й журавлів праворуч */
+  .state { padding: 12px 14px; }
   /* Ліва колонка з колесом — до середини екрана (рішення Юрія 18.12), але так, щоб колесо цілим влазило у висоту вікна:
      100vh мінус усе, що над колесом (--wheel-over рахує fitCol у wheel.js), і не ширша за 60 % вмісту. */
   .cols { display: grid; grid-template-columns: clamp(340px, min(calc(50vw - var(--pad)), calc(100vh - var(--wheel-over, 200px))), 60%) minmax(0, 1fr); gap: 32px; align-items: start; }
@@ -478,3 +525,5 @@ html.locked { overflow: hidden; }
 }
 @media (min-width: 1200px) { .cols { gap: 48px; } }
 @media (min-width: 1280px) { :root { --pad: 64px; } }
+/* Знак Telegram на «Оформити в Telegram» у кошику (рішення Юрія 18.12) */
+.tg-ico { flex: none; width: 22px; height: 22px; margin-right: 8px; }

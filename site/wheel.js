@@ -59,7 +59,10 @@
   const STYLES = {
     akvarel: { tints: TINTS, tex: true, vol: 0, rim: false, disp: false },
     obiem: { tints: VOL.map(c => [c, mixHex(c, '#fbf6ec', 0.35)]), tex: false, vol: 1, rim: true, disp: true },
-    zmish: { tints: TINTS.map((t, i) => [mixHex(t[0], VOL[i], 0.5), mixHex(t[1], mixHex(VOL[i], '#fbf6ec', 0.35), 0.5)]), tex: true, vol: 0.6, rim: true, disp: true }
+    zmish: { tints: TINTS.map((t, i) => [mixHex(t[0], VOL[i], 0.5), mixHex(t[1], mixHex(VOL[i], '#fbf6ec', 0.35), 0.5)]), tex: true, vol: 0.5, rim: true, disp: true },
+    // Платівка (Юрій 18.12): кольоровий вініл — ті самі проміжні тони, доріжки-канавки з проміжками між «треками», відблиск, що
+    // стоїть на місці, поки платівка крутиться, тонкий край і монета як наліпка платівки. Під перемикачем з'являється плеєр.
+    plativka: { tints: TINTS.map((t, i) => [mixHex(t[0], VOL[i], 0.5), mixHex(t[1], mixHex(VOL[i], '#fbf6ec', 0.35), 0.5)]), tex: false, vol: 0.35, rim: true, disp: true, vinyl: true }
   };
   // disp: підписи на колі — Philosopher 700 і більші (як на картинці; Олег 18.12: «літери в середині колеса збільшити,
   // зробити об'ємними»), з легким тисненням (світла тінь під літерами, wheel.css). Числа лишаються Onest.
@@ -298,9 +301,12 @@
     W.size = size;
     // Стиль колеса: в об'ємних по краю — обідок (rimW) і місце для тіні, у акварельному — смуга для позначки вибору
     const st = STYLES[STYL];
-    const rimW = st.rim ? Math.max(7, Math.min(14, Math.round(size * 0.02))) : 0;
-    const c = size / 2, R = c - 2 - (st.rim ? 2 + rimW + 8 : 7);
-    const HG = st.rim ? 6 : 3; // від монети до секторів: просвіт 3 px (в об'ємних — ще кільце 3 px довкола монети)
+    // Обідок тонкий (Юрій 18.12: «рамка дуже груба, зроби витонченішою»): 3–5 px, від секторів — кремовий просвіт 2 px
+    // (у платівки канавки доходять до самого краю), зовні — місце для тіні 7 px.
+    const rimW = st.rim ? Math.max(3, Math.min(5, Math.round(size * 0.007))) : 0;
+    const rimGap = st.rim ? (st.vinyl ? 0 : 2) : 0;
+    const c = size / 2, R = c - 2 - (st.rim ? rimGap + rimW + 7 : 7);
+    const HG = st.rim ? 5 : 3; // від монети до секторів: просвіт 3 px (в об'ємних — кільце 2 px і просвіт 3 px)
     const expert = S.mode === 'expert';
     const wide = expert && size >= 640; // ноти підписані на колі лише там, де вони влазять у 14 px
     const fsC = size >= 640 ? 15 : 14; // числа чаїв на колі; менше 14 px не буває
@@ -310,7 +316,7 @@
       : { hub: R * 0.25, inner: [R * 0.25 + HG, R], cz: fsC * 2 };
     g.fsC = fsC;
     // Позначка вибраного смаку — дуга по краю колеса над сектором (на обідку в об'ємних стилях)
-    g.sel = st.rim ? { r: R + 2 + rimW / 2, w: Math.max(3, rimW - 4) } : { r: R + 4.5, w: 4 };
+    g.sel = st.rim ? { r: R + rimGap + rimW / 2, w: rimW } : { r: R + 4.5, w: 4 };
     g.c = c; g.R = R; g.wide = wide; W.geo = g;
     const ang = sectorAngles(v, wide ? 21 : 28);
     let a = ang.length ? -ang[0] / 2 : 0;
@@ -319,16 +325,23 @@
       '<stop offset="0.45" stop-color="#fffaf0" stop-opacity="0.14"/><stop offset="0.75" stop-color="#743420" stop-opacity="0"/>' +
       '<stop offset="1" stop-color="#743420" stop-opacity="0.2"/></radialGradient></defs>'];
     if (st.rim) { // обідок: дяньхун, до краю темніший (dianhong-deep), по внутрішньому краю — світла лінія
-      const r0 = R + 2, r1 = r0 + rimW;
+      const r0 = R + rimGap, r1 = r0 + rimW;
       parts.push(`<defs><radialGradient id="rimG" gradientUnits="userSpaceOnUse" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r1)}">` +
         `<stop offset="${f2(r0 / r1)}" stop-color="#9c4a31"/><stop offset="${f2((r0 + rimW * 0.45) / r1)}" stop-color="#8c3b24"/><stop offset="1" stop-color="#743420"/></radialGradient></defs>`,
         `<circle class="rim" cx="${f2(c)}" cy="${f2(c)}" r="${f2((r0 + r1) / 2)}" stroke="url(#rimG)" stroke-width="${rimW}"/>`,
-        `<circle class="rim-hl" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r0 + 0.8)}"/>`);
+        `<circle class="rim-hl" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r0 + 0.6)}"/>`);
+    }
+    // Відблиск платівки: лежить у колесі під підписами, але повертається назад (spinApply) і тому стоїть на місці
+    const shn = $('#wheelSheen');
+    if (shn) {
+      shn.hidden = !st.vinyl;
+      shn.style.setProperty('--sh-in', f2(g.inner[0] / c * 100) + '%');
+      shn.style.setProperty('--sh-out', f2(R / c * 100) + '%');
     }
     const sh = $('#wheelShade');
     if (sh) {
       sh.hidden = !st.rim;
-      const rr = R + 2 + rimW, pc = v0 => f2(v0 / size * 100) + '%';
+      const rr = R + rimGap + rimW, pc = v0 => f2(v0 / size * 100) + '%';
       sh.style.left = sh.style.top = pc(c - rr); sh.style.width = sh.style.height = pc(rr * 2);
     }
     $('#wheelBox').dataset.styl = STYL;
@@ -398,7 +411,7 @@
     W.secs = v.sectors.map(x => x.s);
     paintWheel();
     spinApply(true);
-    texPaint(texPaths, size, st);
+    texPaint(texPaths, size, st, { c, r0: g.inner[0], r1: R });
     askSize();
   }
 
@@ -462,7 +475,7 @@
     return `<filter id="t" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}" color-interpolation-filters="sRGB">${P.join('')}</filter>`;
   }
   // Об'єм для стилів obiem і zmish: кожен сектор — як подушечка. Біля країв сектора (і біля кремових просвітів) фарба
-  // темнішає до dianhong-deep, у середині — легкий світлий відблиск. Сила k: 1 — obiem, 0,6 — zmish (там уже є акварель).
+  // темнішає до dianhong-deep, у середині — легкий світлий відблиск. Сила k: 1 — obiem, 0,5 — zmish (там уже є акварель), 0,35 — платівка.
   // Об'єм симетричний (без напрямку світла), тож колесо може крутитися; тінь під колесом лежить окремо й не крутиться.
   function volFilter(size, k) {
     const b = f2(Math.max(4, size * 0.016));
@@ -476,7 +489,16 @@
       '<feComposite in="mg" in2="SourceAlpha" operator="in"/></filter>';
   }
   let texJob = 0, texTimer = 0;
-  function texPaint(paths, size, st) {
+  // Канавки платівки: тонкі кола від монети до краю (темна лінія й світла поруч — рельєф), з трьома гладкими проміжками,
+  // як між треками. Кола не залежать від повороту, тож платівка може крутитися.
+  function grooves(geo, size) {
+    const step = Math.max(2.2, size / 230), gaps = [0.34, 0.6, 0.83].map(f => geo.r0 + (geo.r1 - geo.r0) * f), rs = [];
+    for (let r = geo.r0 + 4; r < geo.r1 - 1.5; r += step) if (!gaps.some(gp => Math.abs(r - gp) < step * 1.8)) rs.push(r);
+    const ring = (dr) => rs.map(r => `<circle cx="${f2(geo.c)}" cy="${f2(geo.c)}" r="${f2(r + dr)}"/>`).join('');
+    return `<g mask="url(#m)" fill="none"><g stroke="#743420" stroke-opacity="0.16" stroke-width="${f2(step * 0.4)}">${ring(0)}</g>` +
+      `<g stroke="#fffaf0" stroke-opacity="0.2" stroke-width="${f2(step * 0.22)}">${ring(step * 0.45)}</g></g>`;
+  }
+  function texPaint(paths, size, st, geo) {
     const rot = $('#wheelRot'), cv = $('#wheelTex');
     if (!rot || !cv) return;
     const job = ++texJob;
@@ -484,10 +506,11 @@
     clearTimeout(texTimer);
     texTimer = setTimeout(() => {
       const W = Math.round(size * Math.min(Math.max(1, window.devicePixelRatio || 1), TEX.maxPx / size));
-      const gap = f2(Math.max(3, size / 220) * (st.tex ? 1 : 1.4)); // в об'ємному кремові просвіти трохи ширші
+      const gap = f2(Math.max(3, size / 220) * (st.vinyl ? 0.8 : st.tex ? 1 : 1.4)); // в об'ємному кремові просвіти ширші, у платівки вужчі
       // просвіти між сегментами: у масці кожен сегмент білий із чорною обвідкою
       let body = `<g mask="url(#m)">${paths.map(p => `<path d="${p[0]}" fill="${p[1]}"/>`).join('')}</g>`;
       if (st.tex) body = `<g filter="url(#t)">${body}</g>`;
+      if (st.vinyl) body += grooves(geo, size);
       if (st.vol) body = `<g filter="url(#v)">${body}</g>`;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${size} ${size}"><defs>${st.tex ? texFilter(size) : ''}${st.vol ? volFilter(size, st.vol) : ''}` +
         `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><g fill="#fff" stroke="#000" stroke-width="${gap}">${paths.map(p => `<path d="${p[0]}"/>`).join('')}</g></mask></defs>` +
@@ -506,6 +529,193 @@
       };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }, 60);
+  }
+
+  /* ================= Платівка: плеєр і мелодія ================= */
+  // У стилі «Платівка» під перемикачем стилю з'являється плеєр. Мелодія «Вечірнє світло» — власна, у настрої європейського
+  // кіно 60-х (Юрій 18.12 навів для настрою «Changing Light» гурту The Ironsides; саму пісню ставити не можна — вона під
+  // авторським правом, вільної версії немає). Грає сам браузер (Web Audio): гітара з тремоло й віброфон, струнні, м'який бас,
+  // щітки по барабанах, простір залу й тріск платівки. Акорди Am9 · Fmaj7 · Dm9 · E7, 16 тактів (≈ 50 с) по колу, друга
+  // половина — відповідь першій. Файлів і чужої музики немає. Сама не вмикається — лише кнопкою «Грати». Перемкнув стиль
+  // або сховав вкладку — пауза.
+  const PL = { ctx: null, bus: null, master: null, echo: null, verb: null, noise: null, crackle: null, playing: false, timer: 0, t0: 0, i: 0, loop: 0, vol: 0.6 };
+  const BEAT = 60 / 76, LOOP = 64;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const SONG = (() => {
+    const ev = [];
+    // [бас, акорд] на кожну пару тактів; останній такт — E7(b9) замість E7sus4
+    const CH = [[45, [57, 60, 64, 67, 71]], [41, [53, 57, 60, 64, 71]], [38, [50, 53, 57, 60, 64]], [40, [52, 57, 59, 62]]];
+    const E7 = [52, 56, 59, 62, 65];
+    const A = [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 71, .5], [3.5, 72, .5], [4, 69, 3], [7, 64, .5], [7.5, 69, .5],
+      [8, 72, 1.5], [9.5, 71, .5], [10, 69, 1], [11, 67, .5], [11.5, 69, .5], [12, 76, 3], [15, 74, .5], [15.5, 72, .5],
+      [16, 74, 1.5], [17.5, 76, .5], [18, 77, 1], [19, 76, .5], [19.5, 74, .5], [20, 69, 2], [22, 72, 1], [23, 74, 1],
+      [24, 76, 1.5], [25.5, 74, .5], [26, 71, 2], [28, 68, 1], [29, 71, 1], [30, 74, 1], [31, 71, 1]];
+    const B = [[0, 81, 1], [1, 79, .5], [1.5, 76, .5], [2, 79, 1.5], [3.5, 76, .5], [4, 74, 1], [5, 76, 1], [6, 72, 2],
+      [8, 69, .5], [8.5, 72, .5], [9, 77, 1.5], [10.5, 76, .5], [11, 72, 1], [12, 71, 2], [14, 72, 1], [15, 76, 1],
+      [16, 77, 1.5], [17.5, 76, .5], [18, 74, 1], [19, 72, 1], [20, 74, 1], [21, 69, 1], [22, 77, 2],
+      [24, 76, 2], [26, 74, 1], [27, 71, 1], [28, 68, 1.5], [29.5, 71, .5], [30, 76, 2]];
+    [A, B].forEach((mel, half) => {
+      const o = half * 32;
+      mel.forEach(([b, m, d], j) => ev.push({ b: o + b, k: 'g', m, d, v: 0.85 + (j % 3) * 0.06 }));
+      for (let bar = 0; bar < 8; bar++) {
+        const b0 = o + bar * 4, [bass, ch0] = CH[bar >> 1], ch = bar === 7 ? E7 : ch0;
+        if (bar % 2 === 0 || bar === 7) ev.push({ b: b0, k: 'st', m: ch, d: bar === 6 ? 4 : bar === 7 ? 4 : 8, v: 1 });
+        ev.push({ b: b0, k: 'b', m: bass, d: 1.6, v: 1 }, { b: b0 + 2, k: 'b', m: bass + 7, d: 0.9, v: 0.75 }, { b: b0 + 3, k: 'b', m: bass + 12, d: 0.9, v: 0.65 });
+        ev.push({ b: b0, k: 'k', v: 1 }, { b: b0 + 2, k: 'k', v: 0.7 }, { b: b0 + 1, k: 's', v: 1 }, { b: b0 + 3, k: 's', v: 0.9 });
+        for (let h = 0; h < 8; h++) ev.push({ b: b0 + h / 2, k: 'r', v: h % 2 ? 0.5 : 0.85 });
+      }
+    });
+    return ev.sort((a, b) => a.b - b.b);
+  })();
+  function plEnv(g, t, peak, len, att) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + (att || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  }
+  function plOsc(type, f, t, end, dest, detune) {
+    const o = PL.ctx.createOscillator();
+    o.type = type; o.frequency.value = f;
+    if (detune) o.detune.value = detune;
+    o.connect(dest); o.start(t); o.stop(end);
+    return o;
+  }
+  function plFilter(type, f, q) { const x = PL.ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; }
+  function plNoise(t, len, filt, peak, dest, att) {
+    const src = PL.ctx.createBufferSource(), g = PL.ctx.createGain();
+    src.buffer = PL.noise; src.connect(filt); filt.connect(g); g.connect(dest);
+    plEnv(g, t, peak, len, att || 0.002); src.start(t, Math.random() * 0.5); src.stop(t + len + 0.02);
+  }
+  function plSend(node, dry, verb, echo) {
+    const d = PL.ctx.createGain(); d.gain.value = dry; node.connect(d); d.connect(PL.bus);
+    if (verb) { const r = PL.ctx.createGain(); r.gain.value = verb; node.connect(r); r.connect(PL.verb); }
+    if (echo) { const e = PL.ctx.createGain(); e.gain.value = echo; node.connect(e); e.connect(PL.echo); }
+  }
+  function plPlay(e, t) {
+    const c = PL.ctx;
+    if (e.k === 'g') { // гітара з тремоло (як у старих фільмах) і тихий віброфон в унісон
+      const f = mtof(e.m), len = Math.max(0.9, e.d * BEAT + 0.9);
+      const lp = plFilter('lowpass', 2300, 1.2), env = c.createGain(), trem = c.createGain(), lfo = c.createOscillator(), dep = c.createGain();
+      plOsc('sawtooth', f, t, t + len + 0.05, lp, -4); plOsc('triangle', f, t, t + len + 0.05, lp, 4);
+      lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(1500, t + 0.5);
+      lfo.frequency.value = 5.2; dep.gain.value = 0.32; lfo.connect(dep); dep.connect(trem.gain); trem.gain.value = 0.68;
+      lfo.start(t); lfo.stop(t + len + 0.05);
+      lp.connect(trem); trem.connect(env); plEnv(env, t, 0.1 * e.v, len, 0.01);
+      plSend(env, 1, 0.5, 0.22);
+      const vg = c.createGain(); plOsc('sine', f * 2, t, t + len + 0.05, vg); plEnv(vg, t, 0.03 * e.v, len * 1.2, 0.004);
+      plSend(vg, 1, 0.6, 0);
+    } else if (e.k === 'st') { // струнні: повільний наплив, два трохи розстроєні голоси на ноту
+      const len = e.d * BEAT + 0.6, lp = plFilter('lowpass', 1500, 0.5), g = c.createGain();
+      e.m.forEach(m => { plOsc('sawtooth', mtof(m), t, t + len + 0.1, lp, -7); plOsc('sawtooth', mtof(m), t, t + len + 0.1, lp, 7); });
+      lp.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.012 * e.v, t + 0.9);
+      g.gain.setValueAtTime(0.012 * e.v, t + len - 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      plSend(g, 1, 0.7, 0);
+    } else if (e.k === 'b') {
+      const len = e.d * BEAT + 0.2, lp = plFilter('lowpass', 600), g = c.createGain();
+      plOsc('sine', mtof(e.m), t, t + len + 0.05, lp); plOsc('triangle', mtof(e.m), t, t + len + 0.05, lp);
+      lp.connect(g); plEnv(g, t, 0.11 * e.v, len, 0.012); plSend(g, 1, 0.15, 0);
+    } else if (e.k === 'k') {
+      const g = c.createGain(), o = plOsc('sine', 95, t, t + 0.35, g);
+      o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+      plEnv(g, t, 0.2 * e.v, 0.3, 0.004); plSend(g, 1, 0.1, 0);
+    } else if (e.k === 's') { // щітка по малому барабану
+      const g = c.createGain(); g.connect(PL.bus);
+      plNoise(t, 0.38, plFilter('bandpass', 2600, 0.6), 0.055 * e.v, g, 0.012);
+    } else if (e.k === 'r') { // райд
+      plNoise(t, 0.3, plFilter('highpass', 6500), 0.016 * e.v, PL.verb);
+      plNoise(t, 0.22, plFilter('highpass', 6500), 0.022 * e.v, PL.bus);
+    }
+  }
+  function plSched() {
+    const ahead = PL.ctx.currentTime + 0.15;
+    for (;;) {
+      if (PL.i >= SONG.length) { PL.i = 0; PL.loop++; PL.t0 += LOOP * BEAT; }
+      const e = SONG[PL.i];
+      const sw = Math.abs((e.b % 1) - 0.5) < 1e-6 ? 0.06 : 0; // легкий свінг на слабких восьмих
+      const t = PL.t0 + (e.b + sw) * BEAT;
+      if (t > ahead) break;
+      PL.i++;
+      if (t < PL.ctx.currentTime - 0.05) continue;
+      if (PL.loop === 0 && e.b < 8 && 'ksr'.includes(e.k)) continue; // перші два такти — без барабанів
+      try { plPlay(e, t); } catch (err) { /* одна нота не зіграла — далі */ }
+    }
+  }
+  function plInit() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    const c = PL.ctx = new AC();
+    PL.master = c.createGain(); PL.master.gain.value = 0.0001;
+    const warm = plFilter('lowpass', 7200); // лоу-фай: трохи приглушені верхи
+    PL.bus = c.createGain(); PL.bus.connect(warm); warm.connect(PL.master); PL.master.connect(c.destination);
+    // Простір залу: згасаючий шум як відгук приміщення (≈ 2,6 с), стерео
+    const ir = c.createBuffer(2, Math.round(c.sampleRate * 2.6), c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const dd = ir.getChannelData(ch); for (let j = 0; j < dd.length; j++) dd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / dd.length, 3.2); }
+    const conv = c.createConvolver(); conv.buffer = ir;
+    PL.verb = c.createGain(); PL.verb.gain.value = 0.5; PL.verb.connect(conv); conv.connect(warm);
+    PL.echo = c.createGain(); PL.echo.gain.value = 1; // відлуння гітари: пунктирна восьма
+    const d = c.createDelay(2); d.delayTime.value = BEAT * 0.75;
+    const fb = c.createGain(); fb.gain.value = 0.28; const dl = plFilter('lowpass', 2200);
+    PL.echo.connect(d); d.connect(dl); dl.connect(fb); fb.connect(d); dl.connect(PL.bus);
+    const n = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = n.getChannelData(0);
+    for (let j = 0; j < nd.length; j++) nd[j] = Math.random() * 2 - 1;
+    PL.noise = n;
+    // Тріск платівки: тихе шипіння й рідкі клацання, 4 с по колу
+    const cr = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), cd = cr.getChannelData(0);
+    for (let j = 0; j < cd.length; j++) {
+      cd[j] += (Math.random() * 2 - 1) * 0.012;
+      if (Math.random() < 0.00011) { const a = (0.35 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1); for (let q = 0; q < 40 && j + q < cd.length; q++) cd[j + q] += a * Math.exp(-q / 6); }
+    }
+    PL.crackleBuf = cr;
+    return true;
+  }
+  function plVol(v) {
+    PL.vol = v;
+    if (PL.ctx && PL.playing) PL.master.gain.setTargetAtTime(Math.max(0.0001, v * v * 1.5), PL.ctx.currentTime, 0.05);
+  }
+  function plStart() {
+    if (!PL.ctx && !plInit()) { $('#plNote').textContent = 'Цей браузер не грає музику.'; return; }
+    const c = PL.ctx;
+    if (c.state === 'suspended') c.resume();
+    if (!PL.t0) { PL.t0 = c.currentTime + 0.12; PL.i = 0; PL.loop = 0; }
+    const src = PL.crackle = c.createBufferSource(), lp = plFilter('lowpass', 5000), g = c.createGain();
+    src.buffer = PL.crackleBuf; src.loop = true; g.gain.value = 0.6; src.connect(lp); lp.connect(g); g.connect(PL.master); src.start();
+    PL.playing = true;
+    PL.master.gain.cancelScheduledValues(c.currentTime);
+    PL.master.gain.setTargetAtTime(Math.max(0.0001, PL.vol * PL.vol * 1.5), c.currentTime, 0.08);
+    clearInterval(PL.timer); PL.timer = setInterval(plSched, 25); plSched();
+    plPaint();
+  }
+  function plStop() {
+    if (!PL.playing) return;
+    PL.playing = false;
+    const c = PL.ctx;
+    clearInterval(PL.timer);
+    PL.master.gain.cancelScheduledValues(c.currentTime);
+    PL.master.gain.setTargetAtTime(0.0001, c.currentTime, 0.05);
+    const src = PL.crackle; PL.crackle = null;
+    setTimeout(() => { try { src && src.stop(); } catch (e) { /* уже стоїть */ } if (!PL.playing) c.suspend(); }, 250);
+    plPaint();
+  }
+  function plPaint() {
+    const b = $('#plBtn');
+    if (!b) return;
+    b.setAttribute('aria-pressed', String(PL.playing));
+    b.textContent = PL.playing ? 'Пауза' : 'Грати';
+    $('#player').classList.toggle('on', PL.playing);
+  }
+  function plShow() {
+    const p = $('#player');
+    if (!p) return;
+    p.hidden = !STYLES[STYL].vinyl;
+    if (p.hidden) plStop();
+  }
+  function plSetup() {
+    const b = $('#plBtn'), v = $('#plVol');
+    if (!b) return;
+    b.addEventListener('click', () => { if (PL.playing) plStop(); else plStart(); });
+    v.addEventListener('input', () => plVol(Number(v.value) / 100));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) plStop(); });
+    plShow();
   }
 
   /* ================= Картка з питанням ================= */
@@ -675,7 +885,8 @@
     if (!svg || !rot) return;
     SP.phi = ((SP.phi % 360) + 360) % 360;
     rot.style.transform = SP.phi ? `rotate(${SP.phi.toFixed(2)}deg)` : '';
-    if (force) { SP.lbls = $$('.lbl[data-th]', svg); SP.cnts = $$('.cnt[data-cx]', svg); }
+    if (force) { SP.lbls = $$('.lbl[data-th]', svg); SP.cnts = $$('.cnt[data-cx]', svg); SP.sheen = $('#wheelSheen'); }
+    if (SP.sheen && !SP.sheen.hidden) SP.sheen.style.transform = SP.phi ? `rotate(${(-SP.phi).toFixed(2)}deg)` : '';
     SP.lbls.forEach(t => {
       const h = ((Number(t.dataset.th) + SP.phi) % 360 + 360) % 360 < 180 ? '0' : '1';
       if (force || t.dataset.h !== h) {
@@ -735,6 +946,7 @@
     STYL = k;
     try { localStorage.setItem(STYL_KEY, k); } catch (e) { /* приватний режим */ }
     stylPaint();
+    plShow();
     buildWheel();
   }
   function spinSetup() {
@@ -1083,6 +1295,9 @@
     return 'Вітаю. Хочу замовити:\n' + live.map((i, k) => `${k + 1}. ${i.name}, ${i.sku}, ${packLabel(i)} × ${i.qty} — ${i.price * i.qty} грн`).join('\n') +
       `\nРазом: ${cartTotal()} грн`;
   }
+  // Знак Telegram на кнопці оформлення в кошику — виняток із правила «іконок бренд не має» (рішення Юрія 18.12)
+  const TG_ICON = '<svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#2AABEE"/>' +
+    '<path fill="#fff" d="M5.43 11.84l11.6-4.47c.54-.2 1.01.13.83.96l-1.97 9.3c-.15.66-.54.82-1.09.51l-3.02-2.22-1.46 1.4c-.16.16-.3.3-.6.3l.21-3.07 5.59-5.05c.24-.21-.05-.33-.38-.12l-6.91 4.35-2.98-.93c-.65-.2-.66-.65.14-.96z"/></svg>';
   const cartHref = () => (CONFIG.orderTelegram ? tgLink(CONFIG.orderTelegram, cartText()) : CONFIG.questionsTelegram);
   function cartCheckout() {
     const live = liveItems();
@@ -1215,7 +1430,7 @@
     foot.innerHTML = live.length
       ? `<p class="cart-total">Разом: <b>${cartTotal()} грн</b></p>` +
         `<p class="cart-fine">Доставку й наявність підтверджуємо в Telegram.${CONFIG.orderTelegram ? '' : ' Текст замовлення скопіюється: встав його в чат.'}</p>` +
-        `<div class="cart-acts"><a class="btn btn-primary" data-act="cart-checkout" href="${esc(cartHref())}" target="_blank" rel="noopener">Оформити в Telegram</a>` +
+        `<div class="cart-acts"><a class="btn btn-primary" data-act="cart-checkout" href="${esc(cartHref())}" target="_blank" rel="noopener">${TG_ICON}Оформити в Telegram</a>` +
         '<button type="button" class="btn btn-outline" data-act="cart-copy">Скопіювати артикули</button></div>'
       : '<p class="cart-fine">Цих чаїв зараз немає в наявності</p>';
   }
@@ -2110,6 +2325,7 @@
     }
     setupSearch();
     stylSetup();
+    plSetup();
     spinSetup();
     askSetup();
     cartLoad();
