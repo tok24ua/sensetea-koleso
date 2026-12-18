@@ -210,11 +210,11 @@
     const rot = th < 180 ? th - 90 : th + 90;
     const n = fit.lines.length;
     const spans = fit.lines.map((l, i) => `<tspan x="0" y="${f2((i - (n - 1) / 2) * fit.lh + fit.fs * 0.36)}">${esc(l)}</tspan>`).join('');
-    return `<text class="lbl" transform="translate(${f2(x)} ${f2(y)}) rotate(${f2(rot)})" text-anchor="middle" font-size="${fit.fs}">${spans}</text>`;
+    return `<text class="lbl" data-th="${f2(theta)}" data-x="${f2(x)}" data-y="${f2(y)}" transform="translate(${f2(x)} ${f2(y)}) rotate(${f2(rot)})" text-anchor="middle" font-size="${fit.fs}">${spans}</text>`;
   }
   function countSVG(c, r, theta, fs) {
     const [x, y] = pt(c, r, theta);
-    return `<text class="cnt" x="${f2(x)}" y="${f2(y + fs * 0.36)}" text-anchor="middle" font-size="${fs}"></text>`;
+    return `<text class="cnt" data-cx="${f2(x)}" data-cy="${f2(y)}" x="${f2(x)}" y="${f2(y + fs * 0.36)}" text-anchor="middle" font-size="${fs}"></text>`;
   }
   /* На колесі лише те, для чого є чай з урахуванням стану, і те, що вже вибрано. Порожніх (сірих) немає. */
   function shownKey(k) { return !M.loaded || (S.counts.get(k) || 0) > 0 || S.sel.includes(k); }
@@ -298,10 +298,14 @@
       }
     });
     // Центр — монета SenseTea на весь кружок-папір: світла смуга до секторів = просвіт 3 px, як між кільцями.
+    // Кружок і монета лежать над колесом окремо (#hubFix) і не крутяться разом із ним: лого не повертаємо.
     // Число чаїв — у заголовку списку.
-    const cr = g.hub;
-    parts.push(`<circle class="hub" cx="${f2(c)}" cy="${f2(c)}" r="${f2(g.hub)}"/>`);
-    parts.push(`<image class="hub-coin" href="${esc(CONFIG.hubCoin)}" x="${f2(c - cr)}" y="${f2(c - cr)}" width="${f2(cr * 2)}" height="${f2(cr * 2)}" aria-hidden="true"/>`);
+    const hf = $('#hubFix');
+    if (hf) {
+      hf.style.width = hf.style.height = f2(g.hub * 2 / size * 100) + '%';
+      const img = $('img', hf);
+      if (img.getAttribute('src') !== CONFIG.hubCoin) img.setAttribute('src', CONFIG.hubCoin);
+    }
     parts.push('<g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
     svg.setAttribute('width', size); svg.setAttribute('height', size);
@@ -313,9 +317,118 @@
     });
     W.sig = layoutSig(v);
     paintWheel();
+    spinApply(true);
   }
 
   function segPath(g) { const p = g.querySelector('.fill'); return p ? p.getAttribute('d') : ''; }
+
+  /* ================= Обертання колеса ================= */
+  // Колесо повільно крутиться; швидкість — «Стоп · Повільно · Швидше» під колесом (вибір пам'ятає браузер).
+  // Колесо можна крутнути пальцем або мишею: сильніший змах розкручує швидше, далі швидкість повертається до вибраної.
+  // Підписи перевертаються, щоб завжди читались; числа повертаються чвертями, щоб стояли майже рівно.
+  // Колесо стоїть, поки над ним миша, поки фокус у колесі, 6 с після натискання на смак, поза екраном і у прихованій вкладці.
+  // За prefers-reduced-motion — «Стоп», доки людина сама не ввімкне обертання.
+  const SPIN_KEY = 'sensetea-obertannia';
+  const SPEEDS = { stop: 0, slow: 360 / 110, fast: 360 / 45 };
+  const SP = { speed: 'slow', phi: 0, q: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
+  function spinApply(force) {
+    const svg = $('#wheel');
+    if (!svg) return;
+    SP.phi = ((SP.phi % 360) + 360) % 360;
+    svg.style.transform = SP.phi ? `rotate(${SP.phi.toFixed(2)}deg)` : '';
+    if (force) { SP.lbls = $$('.lbl[data-th]', svg); SP.cnts = $$('.cnt[data-cx]', svg); }
+    SP.lbls.forEach(t => {
+      const h = ((Number(t.dataset.th) + SP.phi) % 360 + 360) % 360 < 180 ? '0' : '1';
+      if (force || t.dataset.h !== h) {
+        t.dataset.h = h;
+        t.setAttribute('transform', `translate(${t.dataset.x} ${t.dataset.y}) rotate(${f2(Number(t.dataset.th) + (h === '1' ? 90 : -90))})`);
+      }
+    });
+    const q = Math.round(SP.phi / 90) % 4;
+    if (force || q !== SP.q) {
+      SP.q = q;
+      SP.cnts.forEach(t => { if (q) t.setAttribute('transform', `rotate(${-q * 90} ${t.dataset.cx} ${t.dataset.cy})`); else t.removeAttribute('transform'); });
+    }
+  }
+  function spinKick() { if (!SP.raf) { SP.last = performance.now(); SP.raf = requestAnimationFrame(spinFrame); } }
+  function spinFrame(t) {
+    SP.raf = 0;
+    const dt = Math.min(0.1, Math.max(0, (t - SP.last) / 1000)); SP.last = t;
+    const base = SPEEDS[SP.speed] || 0;
+    if (SP.drag && SP.drag.moved) { SP.raf = requestAnimationFrame(spinFrame); return; }
+    if (SP.vel !== null) {
+      SP.vel = base + (SP.vel - base) * Math.exp(-0.9 * dt);
+      SP.phi += SP.vel * dt; spinApply();
+      if (Math.abs(SP.vel - base) < 4) SP.vel = null;
+    } else if (base && !SP.hover && !SP.focus && SP.seen && !document.hidden && t > SP.hold && !C.open && !V.open) {
+      SP.phi += base * dt; spinApply();
+    }
+    if (base || SP.vel !== null) SP.raf = requestAnimationFrame(spinFrame);
+  }
+  function spinHold(ms) { SP.hold = performance.now() + ms; }
+  function spinPaint() { $$('#spinCtl [data-spin]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spin === SP.speed))); }
+  function setSpin(v) {
+    if (!(v in SPEEDS)) return;
+    SP.speed = v; SP.hold = 0;
+    try { localStorage.setItem(SPIN_KEY, v); } catch (e) { /* приватний режим */ }
+    spinPaint(); spinKick();
+    track('wheel_speed', { speed: v });
+  }
+  function spinSetup() {
+    let saved = null;
+    try { saved = localStorage.getItem(SPIN_KEY); } catch (e) { /* приватний режим */ }
+    SP.speed = saved in SPEEDS ? saved : (reduceMotion.matches ? 'stop' : 'slow');
+    spinPaint();
+    const box = $('#wheelBox');
+    const ang = e => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+    const norm = d => ((d + 540) % 360) - 180;
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') SP.hover = true; });
+    box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') SP.hover = false; });
+    box.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      SP.vel = null; // дотик зупиняє розкручене колесо
+      SP.drag = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, a: ang(e), phi0: SP.phi, moved: false, skip: false, samples: [[performance.now(), SP.phi]] };
+    });
+    box.addEventListener('pointermove', e => {
+      const d = SP.drag;
+      if (!d || d.id !== e.pointerId || d.skip) return;
+      if (!d.moved) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+        // палець пішов здебільшого вгору чи вниз — це гортання сторінки, колесо не чіпаємо
+        if (d.type !== 'mouse' && Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x)) { d.skip = true; return; }
+        d.moved = true; SP.vel = null; box.classList.add('drag'); hideTip();
+        try { box.setPointerCapture(e.pointerId); } catch (err) { /* без захоплення теж працює */ }
+        spinKick();
+      }
+      const a = ang(e);
+      SP.phi += norm(a - d.a); d.a = a; spinApply();
+      const now = performance.now();
+      d.samples.push([now, SP.phi]);
+      while (d.samples.length > 2 && now - d.samples[0][0] > 100) d.samples.shift();
+    });
+    const end = e => {
+      const d = SP.drag;
+      if (!d || d.id !== e.pointerId) return;
+      SP.drag = null; box.classList.remove('drag');
+      if (!d.moved) return;
+      suppressClick = true; setTimeout(() => { suppressClick = false; }, 400); // це було крутіння, а не натискання на смак
+      if (e.type === 'pointercancel') { SP.phi = d.phi0; spinApply(); spinKick(); return; } // браузер забрав жест на гортання
+      const [t0, p0] = d.samples[0], [t1, p1] = d.samples[d.samples.length - 1];
+      let v = t1 > t0 ? norm(p1 - p0) / ((t1 - t0) / 1000) : 0;
+      if (performance.now() - t1 > 80) v = 0; // палець зупинився перед тим, як відпустити
+      SP.vel = Math.max(-1440, Math.min(1440, v)); SP.hold = 0;
+      spinKick();
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    box.addEventListener('dragstart', e => e.preventDefault());
+    const wheel = $('#wheel');
+    wheel.addEventListener('focusin', () => { SP.focus = true; });
+    wheel.addEventListener('focusout', e => { if (!wheel.contains(e.relatedTarget)) { SP.focus = false; spinHold(1500); } });
+    if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(es => { SP.seen = es[0].isIntersecting; }).observe(box);
+    document.addEventListener('visibilitychange', () => { SP.last = performance.now(); });
+    spinKick();
+  }
 
   function paintWheel() {
     const svg = $('#wheel'), cm = S.counts;
@@ -1351,6 +1464,8 @@
     if (t.closest('#types [data-gaba]')) { toggleGaba(); return; }
     const md = t.closest('.mode');
     if (md) { setMode(md.dataset.mode); return; }
+    const sp = t.closest('#spinCtl [data-spin]');
+    if (sp) { setSpin(sp.dataset.spin); return; }
     const chip = t.closest('button.chip[data-key]');
     if (chip) { onKey(chip.dataset.key, chip); return; }
     const rm = t.closest('[data-remove]');
@@ -1394,6 +1509,7 @@
 
   function onSeg(g) {
     const k = g.dataset.key;
+    spinHold(6000);
     if (isOff(k)) { showTip(g, nameOf(k), isSector(k) ? 'Поки немає чаю з цими смаками' : 'Поки немає чаю з цією нотою'); return; }
     hideTip();
     if (g.dataset.ring === 'sec' && S.mode === 'expert') openPanel(k);
@@ -1591,6 +1707,7 @@
       return;
     }
     setupSearch();
+    spinSetup();
     cartLoad();
     cartPaint();
     readURL();
