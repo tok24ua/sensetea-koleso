@@ -403,15 +403,15 @@ html.locked { overflow: hidden; }
   .hero-title { margin: 0; max-width: none; }
   .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
   .state { padding: 12px 14px; gap: 6px; }
-  /* Ліва колонка з колесом — до середини екрана (рішення Юрія 18.12), але не ширша за 60 % вмісту, щоб лишилось місце чаям.
-     Якщо колонка вища за екран, вона гортається сама: угорі завжди видно картку з питанням і верх колеса з позначкою. */
-  .cols { display: grid; grid-template-columns: clamp(420px, calc(50vw - var(--pad)), 60%) minmax(0, 1fr); gap: 32px; align-items: start; }
+  /* Ліва колонка з колесом — до середини екрана (рішення Юрія 18.12), але так, щоб колесо цілим влазило у висоту вікна:
+     100vh мінус усе, що над колесом (--wheel-over рахує fitCol у wheel.js), і не ширша за 60 % вмісту. */
+  .cols { display: grid; grid-template-columns: clamp(340px, min(calc(50vw - var(--pad)), calc(100vh - var(--wheel-over, 200px))), 60%) minmax(0, 1fr); gap: 32px; align-items: start; }
   .wheel-col { container-type: inline-size; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 8px; }
   .wheel-box { max-width: none; }
-  .ask { margin-bottom: 16px; padding: 8px 14px 8px; }
+  .ask { margin-bottom: 16px; padding: 6px 12px 6px; }
   .spin-me { margin-bottom: 6px; font-size: 20px; line-height: 24px; }
   .modes { margin-bottom: 12px; }
-  .ask-q { font-size: 20px; line-height: 26px; }
+  .ask-q { font-size: 18px; line-height: 24px; }
   .chosen { margin-top: 0; }
   .search { margin-top: 0; }
   .results-col > .results-title:first-child, .chosen[hidden] + .results-title { margin-top: 0; }
@@ -435,8 +435,21 @@ html.locked { overflow: hidden; }
 @media (min-width: 960px) {
   .ask-tip { min-height: 28px; margin-top: 4px; padding: 2px 0; background: none; border: 0; border-radius: 2px; font-size: 16px; }
   .ask-tip b { color: var(--dianhong); text-decoration: underline; text-underline-offset: 3px; }
+  /* чай-підказка в один рядок: задовга назва обрізається трикрапкою, ціна лишається */
+  .ask-tip { display: flex; align-items: baseline; gap: .3em; white-space: nowrap; }
+  .ask-tip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ask-tip .pr { flex: none; }
 }
-@container (min-width: 500px) {
+/* Комп'ютер: «Покрути мене» і перемикач режимів — в одному ряду, якщо влазять (інакше перемикач переходить нижче),
+   щоб колесу лишилось більше висоти */
+@media (min-width: 960px) {
+  .wheel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+  .wheel-head .spin-me, .wheel-head .modes { margin: 0; }
+  .wheel-head .modes { display: flex; flex: 0 1 auto; }
+  .wheel-head .spin-me { font-size: 18px; line-height: 24px; }
+  .wheel-head .mode { min-height: 40px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+}
+@container (min-width: 380px) {
   .ask-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
   .ask-text { display: contents; }
   .ask-kicker { grid-column: 1; grid-row: 1; }
