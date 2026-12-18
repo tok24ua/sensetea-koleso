@@ -22,6 +22,9 @@
   --highlight: #fffaec;
   --depth-1: inset 0 1px 0 rgba(255, 250, 236, .7), 0 6px 14px -7px rgba(43, 29, 22, .28);
   --depth-2: inset 0 1px 0 rgba(255, 250, 236, .8), inset 0 -2px 0 rgba(43, 29, 22, .07), 0 2px 0 rgba(43, 29, 22, .1), 0 7px 13px -5px rgba(43, 29, 22, .24);
+  --depth-1-hover: inset 0 1px 0 rgba(255, 250, 236, .7), 0 8px 16px -7px rgba(43, 29, 22, .34);
+  /* Поверхня «папір» для кнопок і фасувань */
+  --paper: linear-gradient(180deg, #fffefa, #fffdf8 55%, #f8f5f0);
   --radius-xl: 12px;
   color-scheme: light;
 }
@@ -33,7 +36,7 @@ img { max-width: 100%; }
 :focus-visible { outline: 2px solid var(--puer); outline-offset: 2px; }
 ::selection { background: var(--nastii); color: var(--puer); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .btn:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .btn:active, .pack input:active + span { transform: none; } }
 
 /* ---- Шапка і сцена ---- */
 .hero { position: relative; overflow: hidden; padding: 20px 0 40px; }
@@ -105,7 +108,8 @@ img { max-width: 100%; }
 .tick { cursor: pointer; }
 /* Центр: кружок-папір (depth-1) з монетою */
 .hub { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 3px 5px rgba(43, 29, 22, .22)); }
-.hub-coin { pointer-events: none; }
+/* Монета — як печатка: фактура відтиску (зерно туші, ледь нерівний край) і світліший відтінок дяньхуну на папері */
+.hub-coin { pointer-events: none; opacity: .78; -webkit-mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; }
 .ov { fill: none; pointer-events: none; }
 .ov-focus { stroke: var(--puer); stroke-width: 3; }
 .ov-focus-in { stroke: var(--moloko); stroke-width: 1.5; }
@@ -183,14 +187,17 @@ img { max-width: 100%; }
 /* Кнопки 2.0: «Замовити» — єдина заливка dianhong, кераміка depth-2; решта — контур dianhong. Темних кнопок немає. */
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 18px; border: 1px solid transparent; border-radius: 4px; font: 600 17px/20px var(--text); text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
 .btn:active { transform: translateY(2px); }
-.btn-outline { background: transparent; border-color: var(--dianhong); color: var(--dianhong); }
+.btn-outline { background: var(--paper); border-color: var(--dianhong); color: var(--dianhong); box-shadow: var(--depth-1); }
+@media (hover: hover) { .btn-outline:hover { box-shadow: var(--depth-1-hover); } }
 .btn-primary { background: var(--dianhong); border-color: var(--dianhong); color: var(--moloko); box-shadow: var(--depth-2); }
 .tea-body { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .packs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .packs legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .pack { position: relative; display: inline-flex; }
 .pack input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pack span { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; font-size: 16px; font-weight: 500; white-space: nowrap; }
+.pack span { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--depth-1); font-size: 16px; font-weight: 500; white-space: nowrap; transition: transform .16s cubic-bezier(.23, 1, .32, 1), box-shadow .16s cubic-bezier(.23, 1, .32, 1); }
+@media (hover: hover) { .pack:hover span { box-shadow: var(--depth-1-hover); } }
+.pack input:active + span { transform: translateY(1px); }
 .pack input:checked + span { background: var(--dianhong); border-color: var(--dianhong); color: var(--moloko); box-shadow: var(--depth-1); }
 .pack input:focus-visible + span { outline: 2px solid var(--puer); outline-offset: 2px; }
 .brew { margin: 12px 0 0; font-size: 16px; line-height: 24px; color: var(--t82); }

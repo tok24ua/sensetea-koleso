@@ -18,8 +18,9 @@
     cacheMinutes: 5,
     brewGrams: 5,
     demoNote: '', // @demo-note
-    // Монета в центрі колеса. Пласка запасна: 'koleso-moneta-plaska.svg'
-    hubCoin: 'koleso-moneta.webp'
+    // Монета в центрі колеса: пласка дяньхунова з гаслом, як печатка (вибір Олега 18.12, варіант В).
+    // Об'ємна без гасла: 'koleso-moneta.webp'
+    hubCoin: 'koleso-moneta-plaska.svg'
   };
 
   /* ================= Дрібниці ================= */
@@ -294,8 +295,9 @@
         });
       }
     });
-    // Центр — монета SenseTea (~80 % кружка) на кружку-папері. Число чаїв — у заголовку списку.
-    const cr = g.hub * 0.8;
+    // Центр — монета SenseTea на весь кружок-папір: світла смуга до секторів = просвіт 3 px, як між кільцями.
+    // Число чаїв — у заголовку списку.
+    const cr = g.hub;
     parts.push(`<circle class="hub" cx="${f2(c)}" cy="${f2(c)}" r="${f2(g.hub)}"/>`);
     parts.push(`<image class="hub-coin" href="${esc(CONFIG.hubCoin)}" x="${f2(c - cr)}" y="${f2(c - cr)}" width="${f2(cr * 2)}" height="${f2(cr * 2)}" aria-hidden="true"/>`);
     parts.push('<g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
