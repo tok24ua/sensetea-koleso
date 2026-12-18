@@ -204,6 +204,15 @@
     }
     return null;
   }
+  // Один розмір для всіх підписів кільця: найбільший, за якого влазять усі (кожен — повною назвою, у два рядки чи короткою).
+  // Кому не вистачає й найменшого розміру, той без підпису на колі (нота є в панелі сектора).
+  function fitUniform(items, rA, rB, o) {
+    for (const fs of o.sizes) {
+      const fits = items.map(it => fitRadial(it.names, rA, rB, it.span, Object.assign({}, o, { sizes: [fs] })));
+      if (fits.every(Boolean) || fs === o.sizes[o.sizes.length - 1]) return fits;
+    }
+    return items.map(() => null);
+  }
   function labelSVG(c, theta, fit) {
     const [x, y] = pt(c, fit.mid, theta);
     const th = ((theta % 360) + 360) % 360;
@@ -268,13 +277,18 @@
     // Підписи на колі — від 14 px. Не влазить і коротка назва — підпису на колі немає, нота є в панелі сектора.
     const sizes = size >= 640 ? [19, 18, 17, 16, 15, 14] : size >= 520 ? [17, 16, 15, 14] : size >= 420 ? [15, 14] : [14];
     const noteSizes = size >= 700 ? [15, 14] : [14];
+    const fitsSec = fitUniform(v.sectors.map((x, i) => ({ names: [x.s.name, x.s.short], span: ang[i] })), g.inner[0] + 4, g.inner[1] - g.cz - 2, { sizes, multi: true, weight: 600 });
+    const fitsNote = wide ? fitUniform([].concat(...v.sectors.map((x, i) => x.notes.map(id => {
+      const c0 = M.cards.get(id); return { names: [c0.name, c0.short], span: ang[i] / Math.max(1, x.notes.length) };
+    }))), g.outer[0] + 5, g.outer[1] - fsC * 2, { sizes: noteSizes, multi: false, weight: 600 }) : [];
+    let noteN = 0;
     v.sectors.forEach((x, i) => {
       const s = x.s, notes = x.notes;
       const a0 = a, a1 = a + ang[i]; a = a1;
       const th = (a0 + a1) / 2;
       const [r0, r1] = g.inner;
       s.geo = { a0, a1, th };
-      const fit = fitRadial([s.name, s.short], r0 + 4, r1 - g.cz - 2, a1 - a0, { sizes, multi: true, weight: 600 });
+      const fit = fitsSec[i];
       const role = `role="button" tabindex="-1" data-ring="sec" aria-describedby="hint-${s.key}"` + (expert ? ' aria-expanded="false"' : ' aria-pressed="false"');
       const pd = ringPath(c, r0, r1, a0, a1);
       const [dx, dy] = pt(c, r1 - 6, th);
@@ -288,7 +302,7 @@
           card.geo = { a0: b0, a1: b1, th: bt };
           const npd = ringPath(c, q0, q1, b0, b1);
           if (wide) {
-            const nf = fitRadial([card.name, card.short], q0 + 5, q1 - fsC * 2, b1 - b0, { sizes: noteSizes, multi: false, weight: 600 });
+            const nf = fitsNote[noteN++];
             const ncp = 'cp-n-' + j + '-' + s.key;
             parts.push(`<g class="seg note" data-key="${id}" role="button" tabindex="-1" data-ring="note" aria-pressed="false" aria-describedby="hint-${id}"><clipPath id="${ncp}"><path d="${npd}"/></clipPath><path class="fill" d="${npd}" fill="${s.tint[1]}"/><path class="ring" d="${npd}" clip-path="url(#${ncp})"/>${nf ? labelSVG(c, bt, nf) : ''}${countSVG(c, q1 - fsC, bt, fsC)}</g>`);
           } else {
