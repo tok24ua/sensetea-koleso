@@ -99,7 +99,20 @@
   <p class="sig"><img src="sensetea-coin-compact.svg" width="32" height="32" alt="">SenseTea — Пробуди свої відчуття</p>
 </footer>
 
-<button class="sticky-show" id="stickyShow" type="button" hidden>Показати чаї</button>
+<div class="dock" id="dock">
+  <button class="sticky-show" id="stickyShow" type="button" hidden>Показати чаї</button>
+  <button class="btn btn-outline cart-btn" id="cartBtn" type="button" data-act="cart-open" aria-haspopup="dialog" aria-controls="cart" hidden><span>Кошик · <span id="cartN">0</span></span></button>
+</div>
+<div class="snack" id="snack" role="status" hidden><span class="snack-text" id="snackText"></span><button class="snack-act" id="snackAct" type="button" data-act="snack" hidden></button></div>
+<div class="cart-scrim" id="cartScrim" hidden></div>
+<section class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+  <div class="cart-head">
+    <h2 class="cart-title" id="cartTitle" tabindex="-1">Кошик</h2>
+    <button class="btn btn-outline" type="button" data-act="cart-close">Закрити</button>
+  </div>
+  <div class="cart-body" id="cartBody"></div>
+  <div class="cart-foot" id="cartFoot" hidden></div>
+</section>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" hidden>
   <div class="viewer-bar">
     <p class="viewer-title" id="viewerTitle"></p>
