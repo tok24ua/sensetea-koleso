@@ -437,12 +437,10 @@
     const g = S.packs[t.sku];
     return t.packs.find(p => p.grams === g) || t.packs[0];
   }
-  function orderText(t, p) { return `Вітаю. Хочу замовити: ${t.name}, артикул ${t.sku}, ${packLabel(p)}, ${p.price} грн`; }
   function tgLink(base, text) {
     const u = String(base).replace(/\/+$/, '');
     return u + (u.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
   }
-  function orderHref(t, p) { return CONFIG.orderTelegram ? tgLink(CONFIG.orderTelegram, orderText(t, p)) : CONFIG.questionsTelegram; }
   function brewText(p) {
     const per = p.price / p.grams * CONFIG.brewGrams;
     let s = `≈ ${num1(per)} грн за заварку`;
@@ -450,6 +448,301 @@
     return s;
   }
   function selHits(id) { return S.sel.some(k => k === id || (isSector(k) && M.sectorByKey.get(k).notes.includes(id))); }
+
+  /* ================= Кошик ================= */
+  // Позиція = артикул + фасування. Зберігається в браузері 30 днів; ціни й наявність звіряються з таблицею під час кожного відкриття сторінки.
+  const CART_KEY = 'sensetea-koshyk-v1', CART_DAYS = 30, CART_MAX = 99;
+  const C = { items: [], open: false, back: null, undo: null, undoT: 0, snackFn: null };
+  const lineKey = it => `${it.sku}|${it.grams}`;
+  const lineLabel = it => `${it.name}, ${packLabel(it)}`;
+  const skuLine = (sku, p, qty) => `${sku} - ${packLabel(p)}, ${qty} шт`;
+  const gaItem = (it, qty) => ({ item_id: `${it.sku}-${it.grams}`, item_name: it.name, price: it.price, quantity: qty == null ? it.qty : qty });
+  const posWord = n => plural(n, 'позиція', 'позиції', 'позицій');
+  const liveItems = () => C.items.filter(i => !i.gone);
+  const cartTotal = () => liveItems().reduce((a, i) => a + i.price * i.qty, 0);
+  function cartSave() {
+    try {
+      if (!C.items.length) { localStorage.removeItem(CART_KEY); return; }
+      localStorage.setItem(CART_KEY, JSON.stringify({ v: 1, saved: Date.now(),
+        items: C.items.map(i => ({ sku: i.sku, grams: i.grams, qty: i.qty, name: i.name, price: i.price, whole: i.whole })) }));
+    } catch (e) { /* без сховища кошик живе до закриття вкладки */ }
+  }
+  function cartLoad() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CART_KEY) || 'null');
+      if (!d || !Array.isArray(d.items)) return;
+      if (!(Date.now() - Number(d.saved) < CART_DAYS * 864e5)) { localStorage.removeItem(CART_KEY); return; }
+      C.items = d.items.filter(i => i && i.sku && Number(i.grams) > 0 && Number(i.qty) > 0).slice(0, 50)
+        .map(i => ({ sku: String(i.sku), grams: Number(i.grams), qty: Math.min(CART_MAX, Math.floor(Number(i.qty))), name: String(i.name || i.sku), price: Number(i.price) || 0, whole: !!i.whole }));
+    } catch (e) { C.items = []; }
+  }
+  function cartLive(it) {
+    const t = M.teas.find(x => x.sku === it.sku), p = t && t.packs.find(q => q.grams === it.grams);
+    return t && p ? { t, p } : null;
+  }
+  // Скільки ще можна взяти цієї позиції: залишок артикула ділиться між усіма його фасуваннями в кошику
+  function cartMax(it) {
+    const L = M.loaded && cartLive(it);
+    if (!L || !L.t.availableGrams) return CART_MAX;
+    const others = C.items.filter(i => i !== it && i.sku === it.sku && !i.gone).reduce((a, i) => a + i.grams * i.qty, 0);
+    return Math.max(0, Math.min(CART_MAX, Math.floor((L.t.availableGrams - others) / it.grams)));
+  }
+  function cartCheck() {
+    C.items.forEach(it => {
+      const L = cartLive(it);
+      it.gone = !L;
+      if (!L) return;
+      if (L.p.price !== it.price) { it.oldPrice = it.price; it.price = L.p.price; }
+      it.name = L.t.name; it.whole = L.p.whole;
+    });
+    C.items.forEach(it => {
+      if (it.gone) return;
+      const max = cartMax(it);
+      if (max < 1) it.gone = true;
+      else if (it.qty > max) it.qty = max;
+    });
+    cartSave();
+    cartPaint();
+  }
+  function cartAddFrom(btn) {
+    const sku = btn.closest('.tea').dataset.sku, t = M.teas.find(x => x.sku === sku);
+    if (!t) return;
+    const p = chosenPack(t);
+    let it = C.items.find(i => i.sku === sku && i.grams === p.grams && !i.gone);
+    if (!it) {
+      C.items = C.items.filter(i => !(i.sku === sku && i.grams === p.grams));
+      it = { sku, grams: p.grams, qty: 0, name: t.name, price: p.price, whole: p.whole };
+      if (cartMax(it) < 1) { snack('Більше немає в наявності'); return; }
+      C.items.push(it);
+    } else if (it.qty >= cartMax(it)) { snack('Більше немає в наявності', 'Відкрити кошик', () => cartOpen($('#cartBtn'))); return; }
+    it.qty += 1;
+    cartSave();
+    cartPaint();
+    track('add_to_cart', { currency: 'UAH', value: it.price, items: [gaItem(it, 1)] });
+    btn.textContent = 'Додано';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { if (btn.isConnected) btn.textContent = 'У кошик'; }, 1500);
+    snack(`Додано: ${lineLabel(it)}`, 'Відкрити кошик', () => cartOpen($('#cartBtn')));
+  }
+  function cartStep(key, d) {
+    const it = C.items.find(i => lineKey(i) === key);
+    if (!it || it.gone) return;
+    const next = it.qty + d;
+    if (next < 1) return;
+    if (d > 0 && next > cartMax(it)) { sayNow('Більше немає в наявності'); return; }
+    it.qty = next;
+    cartSave();
+    cartPaint();
+    if (d < 0) track('remove_from_cart', { currency: 'UAH', value: it.price, items: [gaItem(it, 1)] });
+    else track('add_to_cart', { currency: 'UAH', value: it.price, items: [gaItem(it, 1)] });
+    const b = $(`#cart [data-key="${CSS.escape(key)}"] [data-act="${d > 0 ? 'cart-inc' : 'cart-dec'}"]`);
+    if (b) b.focus({ preventScroll: true });
+    sayNow(`${lineLabel(it)}: ${it.qty}`);
+  }
+  function cartRemove(key) {
+    const k = C.items.findIndex(i => lineKey(i) === key);
+    if (k < 0) return;
+    const it = C.items[k];
+    C.items.splice(k, 1);
+    cartSave();
+    cartPaint();
+    if (!it.gone) track('remove_from_cart', { currency: 'UAH', value: it.price * it.qty, items: [gaItem(it)] });
+    sayNow(`Прибрано: ${lineLabel(it)}`);
+    const rest = $$('#cart .ci');
+    const f = rest[Math.min(k, rest.length - 1)];
+    (f ? $('[data-act="cart-rm"]', f) : $('#cartTitle')).focus({ preventScroll: true });
+  }
+  // «Очистити кошик»: 5 с можна повернути — кнопкою «Повернути» в самому кошику
+  function cartClear() {
+    if (!C.items.length) return;
+    C.undo = C.items.slice();
+    C.items = [];
+    cartSave();
+    cartPaint();
+    sayNow('Кошик очищено');
+    const u = $('#cart [data-act="cart-undo"]');
+    if (u) u.focus({ preventScroll: true });
+    clearTimeout(C.undoT);
+    C.undoT = setTimeout(() => {
+      const had = C.undo; C.undo = null;
+      if (!had || !C.open) return;
+      const back = document.activeElement && document.activeElement.dataset.act === 'cart-undo';
+      cartPaint();
+      if (back) $('#cartTitle').focus({ preventScroll: true });
+    }, 5000);
+  }
+  function cartUndo() {
+    if (!C.undo) return;
+    C.items = C.undo; C.undo = null;
+    clearTimeout(C.undoT);
+    cartSave();
+    cartPaint();
+    sayNow(`Кошик повернуто: ${C.items.length} ${posWord(C.items.length)}`);
+    $('#cartTitle').focus({ preventScroll: true });
+  }
+  function cartText() {
+    const live = liveItems();
+    return 'Вітаю. Хочу замовити:\n' + live.map((i, k) => `${k + 1}. ${i.name}, ${i.sku}, ${packLabel(i)} × ${i.qty} — ${i.price * i.qty} грн`).join('\n') +
+      `\nРазом: ${cartTotal()} грн`;
+  }
+  const cartHref = () => (CONFIG.orderTelegram ? tgLink(CONFIG.orderTelegram, cartText()) : CONFIG.questionsTelegram);
+  function cartCheckout() {
+    const live = liveItems();
+    if (!live.length) return;
+    track('begin_checkout', { currency: 'UAH', value: cartTotal(), items: live.map(i => gaItem(i)) });
+    if (!CONFIG.orderTelegram) {
+      copyText(cartText()).then(ok => {
+        if (ok) snack('Текст замовлення скопійовано. Встав його в чат');
+        else manualCopy($('#cartFoot'), cartText());
+      });
+    }
+  }
+  function cartCopy(btn) {
+    const live = liveItems();
+    if (!live.length) return;
+    const text = live.map(i => skuLine(i.sku, i, i.qty)).join('\n');
+    copyText(text).then(ok => {
+      track('copy_sku', { lines: live.length, place: 'cart' });
+      if (!ok) { manualCopy($('#cartFoot'), text); return; }
+      flash(btn, 'Скопійовано');
+      snack(`Скопійовано: ${live.length} ${plural(live.length, 'артикул', 'артикули', 'артикулів')}`);
+    });
+  }
+  function copySkuFrom(btn) {
+    const card = btn.closest('.tea'), t = M.teas.find(x => x.sku === card.dataset.sku);
+    if (!t) return;
+    const text = skuLine(t.sku, chosenPack(t), 1);
+    copyText(text).then(ok => {
+      track('copy_sku', { lines: 1, place: 'card' });
+      if (!ok) { manualCopy($('.tea-body', card), text); return; }
+      flash(btn, 'Скопійовано');
+      snack(`Скопійовано: ${text}`);
+    });
+  }
+  function flash(btn, text) {
+    if (!btn._label) btn._label = btn.textContent;
+    btn.textContent = text;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { if (btn.isConnected) btn.textContent = btn._label; }, 1500);
+  }
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* спробуємо інакше */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  // Буфер обміну недоступний: показуємо текст уже виділеним
+  function manualCopy(box, text) {
+    let m = $('.manual', box);
+    if (!m) {
+      m = document.createElement('div');
+      m.className = 'manual';
+      m.innerHTML = '<label class="manual-label">Скопіюй текст</label><textarea class="manual-text" readonly></textarea>';
+      box.appendChild(m);
+      const id = 'manual-' + Math.random().toString(36).slice(2, 8);
+      $('textarea', m).id = id; $('label', m).htmlFor = id;
+    }
+    const ta = $('textarea', m);
+    ta.value = text;
+    ta.rows = Math.min(8, text.split('\n').length + 1);
+    ta.focus(); ta.select();
+  }
+  let snackTimer = 0;
+  function snack(text, action, fn, ms) {
+    const el = $('#snack'), b = $('#snackAct');
+    clearTimeout(snackTimer);
+    $('#snackText').textContent = text;
+    b.hidden = !action;
+    b.textContent = action || '';
+    C.snackFn = fn || null;
+    el.hidden = false;
+    snackTimer = setTimeout(() => { el.hidden = true; C.snackFn = null; }, ms || 4000);
+  }
+  function snackAction() {
+    const fn = C.snackFn;
+    clearTimeout(snackTimer);
+    $('#snack').hidden = true;
+    C.snackFn = null;
+    if (fn) fn();
+  }
+  function sayNow(text) {
+    clearTimeout(announceTimer);
+    const a = $('#announce');
+    a.textContent = '';
+    requestAnimationFrame(() => { a.textContent = text; });
+  }
+  function cartItemHTML(it) {
+    const key = esc(lineKey(it)), label = esc(lineLabel(it)), max = it.gone ? 0 : cartMax(it);
+    let h = `<li class="ci${it.gone ? ' gone' : ''}" data-key="${key}">` +
+      `<p class="ci-name">${esc(it.name)}</p>` +
+      `<p class="ci-meta">${esc(it.sku)} · ${esc(packLabel(it))} · ${it.price} грн</p>`;
+    if (it.gone) h += '<p class="ci-flag">Немає в наявності</p>';
+    else {
+      if (it.oldPrice != null) h += `<p class="ci-flag">ціна оновилася: було ${it.oldPrice} грн</p>`;
+      h += `<div class="ci-row"><div class="qty" role="group" aria-label="Кількість: ${label}">` +
+        `<button type="button" class="qty-btn" data-act="cart-dec" aria-label="Менше: ${label}"${it.qty <= 1 ? ' aria-disabled="true"' : ''}>−</button>` +
+        `<span class="qty-n">${it.qty}</span>` +
+        `<button type="button" class="qty-btn" data-act="cart-inc" aria-label="Більше: ${label}"${it.qty >= max ? ' aria-disabled="true"' : ''}>+</button></div>` +
+        `<span class="ci-sum">${it.price * it.qty} грн</span></div>`;
+      if (it.qty >= max && max < CART_MAX) h += '<p class="ci-limit">Більше немає в наявності</p>';
+    }
+    return h + `<button type="button" class="linkbtn ci-rm" data-act="cart-rm" aria-label="Прибрати: ${label}">Прибрати</button></li>`;
+  }
+  function cartPaint() {
+    const n = C.items.length, btn = $('#cartBtn');
+    btn.hidden = !n;
+    $('#cartN').textContent = n;
+    btn.setAttribute('aria-label', `Кошик, ${n} ${posWord(n)}`);
+    document.documentElement.classList.toggle('has-cart', n > 0);
+    if (!C.open) return;
+    const body = $('#cartBody'), foot = $('#cartFoot');
+    if (!n) {
+      body.innerHTML = C.undo
+        ? '<div class="cart-empty"><p>Кошик очищено</p><div class="cart-empty-acts"><button type="button" class="btn btn-outline" data-act="cart-undo">Повернути</button><button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div></div>'
+        : '<div class="cart-empty"><p>Кошик порожній. Обери чай на колесі</p><button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div>';
+      foot.hidden = true; foot.innerHTML = '';
+      return;
+    }
+    body.innerHTML = `<ul class="ci-list">${C.items.map(cartItemHTML).join('')}</ul>` +
+      '<button type="button" class="linkbtn cart-clear" data-act="cart-clear">Очистити кошик</button>';
+    const live = liveItems();
+    foot.hidden = false;
+    foot.innerHTML = live.length
+      ? `<p class="cart-total">Разом: <b>${cartTotal()} грн</b></p>` +
+        `<p class="cart-fine">Доставку й наявність підтверджуємо в Telegram.${CONFIG.orderTelegram ? '' : ' Текст замовлення скопіюється: встав його в чат.'}</p>` +
+        `<div class="cart-acts"><a class="btn btn-primary" data-act="cart-checkout" href="${esc(cartHref())}" target="_blank" rel="noopener">Оформити в Telegram</a>` +
+        '<button type="button" class="btn btn-outline" data-act="cart-copy">Скопіювати артикули</button></div>'
+      : '<p class="cart-fine">Цих чаїв зараз немає в наявності</p>';
+  }
+  function cartOpen(from) {
+    if (C.open) return;
+    C.open = true;
+    C.back = from && from.isConnected && !from.closest('#snack') ? from : $('#cartBtn');
+    cartPaint();
+    $('#cart').hidden = false;
+    $('#cartScrim').hidden = false;
+    document.documentElement.classList.add('locked');
+    $('#cartTitle').focus({ preventScroll: true });
+    track('view_cart', { currency: 'UAH', value: cartTotal(), items: liveItems().map(i => gaItem(i)) });
+  }
+  function cartClose() {
+    if (!C.open) return;
+    C.open = false;
+    C.undo = null;
+    $('#cart').hidden = true;
+    $('#cartScrim').hidden = true;
+    document.documentElement.classList.remove('locked');
+    const back = C.back && C.back.isConnected && !C.back.hidden ? C.back : null;
+    if (back) back.focus({ preventScroll: true });
+    else $('#resultsTitle').focus({ preventScroll: true });
+  }
 
   /* ================= Пошук чаю за назвою ================= */
   // Збіг — з початку будь-якого слова в назві, у піньїні або з початку артикула.
@@ -730,8 +1023,9 @@
       html += `<div class="tea-body" id="body-${esc(t.sku)}">${fotos.length ? galleryHTML(t, fotos) : ''}<fieldset class="packs"><legend>Фасування</legend>` +
         t.packs.map(q => `<label class="pack"><input type="radio" name="pack-${esc(t.sku)}" value="${q.grams}"${q === p ? ' checked' : ''}><span>${esc(packLabel(q))} · ${q.price} грн</span></label>`).join('') +
         `</fieldset><p class="brew" data-brew>${brewText(p)}</p>` +
-        `<a class="btn btn-primary order" data-act="order" href="${esc(orderHref(t, p))}" target="_blank" rel="noopener">Замовити</a>` +
-        `<p class="micro">${CONFIG.orderTelegram ? 'Відкриється Telegram із готовим повідомленням' : 'Відкриється Telegram, текст замовлення скопіюється: встав його в чат'}</p></div>`;
+        `<p class="sku-row">Артикул <span class="sku">${esc(t.sku)}</span><span aria-hidden="true"> · </span>` +
+        `<button type="button" class="linkbtn sku-copy" data-act="copy-sku" aria-label="Скопіювати артикул ${esc(t.sku)} з вибраним фасуванням">Скопіювати</button></p>` +
+        `<button type="button" class="btn btn-primary order" data-act="add" aria-describedby="name-${esc(t.sku)}">У кошик</button></div>`;
     }
     return html + '</article>';
   }
@@ -1045,6 +1339,7 @@
     if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
     const t = e.target;
     if (V.open && t.closest('#viewer') && !t.closest('button, img')) { viewerClose(); return; }
+    if (C.open && t.closest('#cartScrim')) { cartClose(); return; }
     const seg = t.closest('#wheel .seg[role="button"]');
     if (seg) { onSeg(seg); return; }
     const tick = t.closest('#wheel .tick');
@@ -1073,7 +1368,17 @@
       if (a === 'reset') { resetAll(); return; }
       if (a === 'close-panel') { const k = S.panel; openPanel(k); const g = $(`#wheel .seg.sec[data-key="${k}"]`); if (g) g.focus({ preventScroll: true }); return; }
       if (a === 'toggle') { toggleCard(act.closest('.tea').dataset.sku); return; }
-      if (a === 'order') { onOrder(act); return; }
+      if (a === 'add') { cartAddFrom(act); return; }
+      if (a === 'copy-sku') { copySkuFrom(act); return; }
+      if (a === 'cart-open') { cartOpen(act); return; }
+      if (a === 'cart-close') { cartClose(); return; }
+      if (a === 'cart-inc' || a === 'cart-dec') { cartStep(act.closest('[data-key]').dataset.key, a === 'cart-inc' ? 1 : -1, a); return; }
+      if (a === 'cart-rm') { cartRemove(act.closest('[data-key]').dataset.key); return; }
+      if (a === 'cart-checkout') { cartCheckout(); return; }
+      if (a === 'cart-copy') { cartCopy(act); return; }
+      if (a === 'cart-clear') { cartClear(); return; }
+      if (a === 'cart-undo') { cartUndo(); return; }
+      if (a === 'snack') { snackAction(); return; }
       if (a === 'found-hide') { qClear(); $('#resultsTitle').focus({ preventScroll: true }); return; }
       if (a === 'foto-open') { viewerOpen(act.closest('[data-gallery]').dataset.gallery, act); return; }
       if (a === 'foto-pick') { pickFoto(act); return; }
@@ -1103,21 +1408,21 @@
     S.packs[sku] = Number(inp.value);
     const p = chosenPack(t);
     $('[data-brew]', card).textContent = brewText(p);
-    $('[data-act="order"]', card).setAttribute('href', orderHref(t, p));
   });
 
-  function onOrder(a) {
-    const sku = a.closest('.tea').dataset.sku, t = M.teas.find(x => x.sku === sku), p = chosenPack(t);
-    track('order_click', { sku, name: t.name, grams: p.grams, price: p.price });
-    if (!CONFIG.orderTelegram) {
-      const text = orderText(t, p);
-      try {
-        navigator.clipboard.writeText(text).then(() => toast('Текст замовлення скопійовано. Встав його в чат.'), () => toast(text));
-      } catch (err) { toast(text); }
-    }
-  }
-
   document.addEventListener('keydown', e => {
+    if (C.open) {
+      if (e.key === 'Escape') { e.preventDefault(); cartClose(); }
+      else if (e.key === 'Tab') {
+        const f = $$('#cart button, #cart a[href], #cart textarea, #cart [tabindex="0"]').filter(b => !b.closest('[hidden]') && !b.disabled);
+        const k = f.indexOf(document.activeElement);
+        if (k === -1 || (e.shiftKey && k === 0) || (!e.shiftKey && k === f.length - 1)) {
+          e.preventDefault();
+          f[e.shiftKey ? f.length - 1 : 0].focus();
+        }
+      }
+      return;
+    }
     if (V.open) {
       if (e.key === 'Escape') { e.preventDefault(); viewerClose(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); viewerStep(-1); }
@@ -1224,8 +1529,8 @@
   /* ================= Аналітика ================= */
   function track(event, params) {
     try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event }, params || {})); } catch (e) { /* без аналітики */ }
-    if (event === 'order_click' && typeof window.fbq === 'function') {
-      try { window.fbq('track', 'Lead', { content_name: params.name, content_ids: [params.sku], value: params.price, currency: 'UAH' }); } catch (e) { /* без пікселя */ }
+    if (event === 'begin_checkout' && typeof window.fbq === 'function') {
+      try { window.fbq('track', 'Lead', { content_ids: params.items.map(i => i.item_id), value: params.value, currency: 'UAH' }); } catch (e) { /* без пікселя */ }
     }
   }
 
@@ -1286,6 +1591,8 @@
       return;
     }
     setupSearch();
+    cartLoad();
+    cartPaint();
     readURL();
     buildHints();
     update({ list: false, rebuild: true });
@@ -1313,6 +1620,7 @@
       $('#q').disabled = true;
       qClose();
     }
+    if (M.loaded) cartCheck();
     if (M.loaded && S.chaiURL) {
       const t = M.teas.find(x => x.sku.toLowerCase() === S.chaiURL.toLowerCase());
       if (t) { S.found = t.sku; S.open = t.sku; $('#q').value = t.display; $('#qClear').hidden = false; }

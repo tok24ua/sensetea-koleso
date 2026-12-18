@@ -201,11 +201,58 @@ img { max-width: 100%; }
 .pack input:checked + span { background: var(--dianhong); border-color: var(--dianhong); color: var(--moloko); box-shadow: var(--depth-1); }
 .pack input:focus-visible + span { outline: 2px solid var(--puer); outline-offset: 2px; }
 .brew { margin: 12px 0 0; font-size: 16px; line-height: 24px; color: var(--t82); }
-.order { width: 100%; margin-top: 16px; }
+.order { width: 100%; min-width: 9em; margin-top: 12px; }
+.sku-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 4px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.sku { font-weight: 600; color: var(--puer); letter-spacing: .02em; }
+.sku-copy { margin: 0; padding: 0 4px; font-size: 15px; }
 .micro { margin: 8px 0 0; text-align: center; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .empty { margin-top: 16px; padding: 28px 16px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
 .empty .glyph { display: block; margin-bottom: 8px; font: 400 64px/1 var(--brush); color: var(--dianhong); }
 .empty p { margin: 0 0 16px; color: var(--t82); }
+
+/* ---- Кошик: кнопка — контур на папері, панель — папір depth-1, «Оформити» — кераміка ---- */
+.cart-btn { flex: none; height: 48px; box-shadow: 0 0 0 4px var(--moloko), var(--depth-1); }
+.cart-btn[hidden] { display: none; }
+html.has-cart .foot { padding-bottom: 120px; }
+.snack { position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: max-content; max-width: min(460px, calc(100% - 32px)); padding: 10px 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--depth-1), 0 12px 28px -12px rgba(43, 29, 22, .4); font-size: 16px; line-height: 22px; font-weight: 500; color: var(--puer); }
+.snack[hidden], .snack-act[hidden] { display: none; }
+html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
+.cart-empty-acts { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.snack-act { min-height: 44px; margin: -6px 0; padding: 0 4px; border: 0; background: none; color: var(--dianhong); font: 600 16px/22px var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation; }
+.cart-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(243, 235, 221, .78); }
+.cart-scrim[hidden], .cart[hidden], .cart-foot[hidden] { display: none; }
+.cart { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; display: flex; flex-direction: column; max-height: 85vh; max-height: 85dvh; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--paper); border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: var(--depth-1), 0 -14px 34px -16px rgba(43, 29, 22, .4); animation: cart-up .22s cubic-bezier(.23, 1, .32, 1); }
+@keyframes cart-up { from { transform: translateY(32px); opacity: 0; } }
+.cart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.cart-title { margin: 0; font: 700 26px/32px var(--display); color: var(--puer); }
+.cart-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; }
+.ci-list { margin: 0; padding: 0; list-style: none; }
+.ci { padding: 14px 0 6px; border-bottom: 1px solid var(--line); }
+.ci:last-child { border-bottom: 0; }
+.ci-name { margin: 0; font: 700 19px/24px var(--display); color: var(--puer); }
+.ci-meta { margin: 4px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.ci-flag { display: inline-block; margin: 8px 0 0; padding: 2px 8px; border: 1px solid var(--dianhong); border-radius: 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--dianhong); }
+.ci.gone .ci-name, .ci.gone .ci-meta { color: var(--t68); }
+.ci-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.qty { display: inline-flex; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--depth-1); }
+.qty-btn { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--dianhong); font: 500 24px/1 var(--text); cursor: pointer; touch-action: manipulation; border-radius: 8px; }
+.qty-btn[aria-disabled="true"] { color: var(--t60); cursor: default; }
+.qty-n { min-width: 32px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ci-sum { font: 700 20px/24px var(--display); color: var(--dianhong); }
+.ci-limit { margin: 6px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.ci-rm { margin: 2px 0 0 -8px; font-size: 15px; }
+.cart-foot { padding: 10px 16px 14px; border-top: 1px solid var(--line); background: var(--card); }
+.cart-total { margin: 0; font-size: 18px; line-height: 26px; }
+.cart-total b { font: 700 24px/30px var(--display); color: var(--dianhong); }
+.cart-fine { margin: 4px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.cart-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.cart-acts .btn { width: 100%; }
+.cart-clear { margin: 4px 0 12px -8px; }
+.cart-empty { padding: 28px 0; text-align: center; }
+.cart-empty p { margin: 0 0 16px; color: var(--t82); }
+.manual { margin-top: 12px; }
+.manual-label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 600; }
+.manual-text { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: 400 16px/24px var(--text); color: var(--puer); resize: vertical; }
 
 /* ---- Пошук чаю: поле-папір, список підказок — папір depth-1 ---- */
 .search { max-width: 560px; margin: 0 0 20px; }
@@ -279,7 +326,10 @@ html.locked { overflow: hidden; }
 .sig img { width: 32px; height: 32px; flex: none; }
 
 /* ---- Закріплена кнопка, підказка ---- */
-.sticky-show { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(420px, calc(100% - 32px)); height: 48px; transform: translateX(-50%); border: 0; border-radius: 4px; background: var(--dianhong); color: var(--moloko); font: 600 16px/20px var(--text); cursor: pointer; touch-action: manipulation; box-shadow: 0 0 0 4px var(--moloko), var(--depth-2); }
+/* Нижня смуга: «Показати чаї» (телефон) і кнопка кошика */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: flex-end; gap: 10px; padding: 0 16px calc(12px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.dock > * { pointer-events: auto; }
+.sticky-show { flex: 1 1 auto; max-width: 420px; height: 48px; margin: 0 auto; border: 0; border-radius: 4px; background: var(--dianhong); color: var(--moloko); font: 600 16px/20px var(--text); cursor: pointer; touch-action: manipulation; box-shadow: 0 0 0 4px var(--moloko), var(--depth-2); }
 .sticky-show[hidden] { display: none; }
 .tip { position: fixed; z-index: 30; max-width: min(300px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--puer); font-size: 15px; line-height: 21px; pointer-events: none; box-shadow: var(--depth-1), 0 10px 24px -10px rgba(43, 29, 22, .35); }
 .tip b { display: block; margin-bottom: 2px; font: 700 18px/22px var(--display); }
@@ -319,6 +369,12 @@ html.locked { overflow: hidden; }
   .g-thumb { width: 64px; height: 64px; }
   .viewer-stage { padding: 24px; }
   .sticky-show { display: none !important; }
+  .dock { padding: 0 24px 24px; }
+  .snack { bottom: 24px; }
+  .cart { top: 0; left: auto; width: 400px; max-height: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: var(--depth-1), -14px 0 34px -16px rgba(43, 29, 22, .4); animation-name: cart-in; }
+  @keyframes cart-in { from { transform: translateX(32px); opacity: 0; } }
+  .cart-acts { flex-direction: row; flex-wrap: wrap; }
+  .cart-acts .btn { width: auto; flex: 1 1 auto; }
 }
 @media (min-width: 1200px) { .cols { gap: 48px; } }
 @media (min-width: 1280px) { :root { --pad: 64px; } }
