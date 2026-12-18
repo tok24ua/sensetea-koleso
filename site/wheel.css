@@ -98,14 +98,21 @@ img { max-width: 100%; }
 .wheel-box.drag { cursor: grabbing; }
 .wheel-spin { overflow: hidden; contain: paint; }
 .wheel-rot { position: relative; transform-origin: 50% 50%; will-change: transform; }
-/* Акварельна фактура: готова картинка під колесом (wheel.js, «Акварельна фактура колеса»). Коли вона є (.tx), заливки
-   сегментів прозорі й просвіти між ними показують папір сторінки; вибраний сегмент — nastii поверх фактури. */
+/* Фактура (акварель і/або об'єм): готова картинка під колесом (wheel.js, «Акварельна фактура колеса»). Коли вона є (.tx),
+   заливки сегментів прозорі й просвіти між ними показують папір сторінки. Вибраний сегмент лишається свого кольору. */
 .wheel-tex { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .wheel-rot.tx .wheel-tex { opacity: 1; transition: opacity .3s ease; }
 #wheel { position: relative; }
 .wheel-rot.tx .seg .fill { stroke: none; }
-.wheel-rot.tx .seg:not(.on):not(.off) .fill { fill-opacity: 0; }
-.wheel-rot.tx .seg.on .fill { fill-opacity: .86; }
+.wheel-rot.tx .seg:not(.off) .fill { fill-opacity: 0; }
+/* Стилі «Об'ємний» і «Змішаний» (data-styl на #wheelBox): тінь під колесом (не крутиться), обідок дяньхуну
+   (у колесі, wheel.js) і кільце довкола монети: dianhong-deep 3 px, далі кремовий просвіт 3 px до секторів. */
+.wheel-shade { position: absolute; border-radius: 50%; box-shadow: 0 4px 9px rgba(43, 29, 22, .3); pointer-events: none; }
+.wheel-shade[hidden] { display: none; }
+.rim { fill: none; pointer-events: none; }
+.rim-hl { fill: none; stroke: #fff6e6; stroke-opacity: .45; stroke-width: 1.2; pointer-events: none; }
+.wheel-box[data-styl="obiem"] .hub-fix, .wheel-box[data-styl="zmish"] .hub-fix { box-shadow: 0 0 0 3px #743420, 0 0 0 6px var(--sep), 0 3px 6px 6px rgba(43, 29, 22, .16); }
+.wheel-box[data-styl="obiem"] .seg .fill { stroke-width: 2.5; }
 .hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
 .hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
 /* Картка з питанням над колесом і позначка, на яку вона показує (wheel.js, «Картка з питанням»).
@@ -138,11 +145,16 @@ img { max-width: 100%; }
 .seg .lbl { font-family: var(--text); font-weight: 500; }
 .seg .cnt { font-family: var(--text); font-weight: 600; }
 /* Усі підписи й числа на колі — puer у будь-якому стані сегмента (Олег: «літери одного кольору»).
-   Вибраний сегмент: заливка nastii (puer на ній 7,9 : 1), внутрішній контур dianhong 3 px, підпис 600. */
-.seg .ring { fill: none; stroke: none; pointer-events: none; }
-.seg.on .fill { fill: var(--nastii); }
-.seg.on .ring { stroke: var(--dianhong); stroke-width: 6; }
+   Вибраний сегмент лишається свого кольору, без заливки й рамки (Юрій і Олег 18.12): він стає опуклим (.glow: світліше
+   в середині, трохи темніше до країв), над ним по краю колеса — дуга (.sel-arc: dianhong на папері, nastii на обідку),
+   підпис жирніший. */
+.seg .glow { display: none; pointer-events: none; }
+.seg.on .glow { display: inline; fill: url(#selGlow); }
 .seg.on .lbl { font-weight: 600; }
+/* Об'ємні стилі: підписи — Philosopher 700 з тисненням (світла тінь під літерами; читаються й без неї) */
+.wheel-box[data-styl="obiem"] .seg .lbl, .wheel-box[data-styl="zmish"] .seg .lbl { font-family: var(--display); font-weight: 700; text-shadow: 0 1px 0 rgba(255, 248, 236, .7), 0 0 3px rgba(255, 248, 236, .35); }
+.sel-arc { fill: none; stroke: var(--dianhong); stroke-linecap: butt; pointer-events: none; }
+.wheel-box[data-styl="obiem"] .sel-arc, .wheel-box[data-styl="zmish"] .sel-arc { stroke: var(--nastii); }
 .seg.off { cursor: default; }
 .seg.off .fill { fill: var(--muted); }
 .seg.off .cnt { visibility: hidden; }
@@ -157,6 +169,8 @@ img { max-width: 100%; }
 .ov-focus-in { stroke: var(--moloko); stroke-width: 1.5; }
 .ov-panel { stroke: var(--dianhong); stroke-width: 2.5; }
 .ov-hl { stroke: var(--dianhong); stroke-width: 2; stroke-dasharray: 4 3; }
+.ov-hl-u { stroke: none; }
+.wheel-box[data-styl="obiem"] .ov-hl-u, .wheel-box[data-styl="zmish"] .ov-hl-u { stroke: var(--sep); stroke-width: 4; }
 .wheel-hint { margin: 12px auto 0; text-align: center; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--t82); }
 
 /* ---- Чипи (Chip 2.0: вибраний — заливка dianhong, текст moloko, depth-1) ---- */
@@ -212,6 +226,10 @@ img { max-width: 100%; }
 /* GabaTag 2.0: заливка zoloto, напис puer (5,6 : 1), Philosopher 700, папір */
 .gaba { display: inline-flex; align-items: center; height: 28px; margin-bottom: 8px; padding: 0 10px; border-radius: 999px; background: var(--zoloto); color: var(--puer); font: 700 16px/18px var(--display); letter-spacing: .02em; box-shadow: var(--depth-1); }
 .tea-name { margin: 0; font: 700 23px/27px var(--display); }
+.tea.open .tea-name { cursor: pointer; } /* назва згортає розгорнуту картку */
+/* Опис чаю: у згорнутій картці — один рядок із трикрапкою, у розгорнутій — увесь (тексти до 150 знаків) */
+.desc { margin: 8px 0 0; font-size: 17px; line-height: 25px; color: var(--t82); }
+.tea:not(.open) .desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .dot { width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(43, 29, 22, .18); }
 .tstate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
