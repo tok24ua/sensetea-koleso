@@ -91,7 +91,15 @@ img { max-width: 100%; }
 .wheel-box { position: relative; touch-action: pan-y; }
 .wheel-box.drag { cursor: grabbing; }
 .wheel-spin { overflow: hidden; contain: paint; }
-#wheel { transform-origin: 50% 50%; will-change: transform; }
+.wheel-rot { position: relative; transform-origin: 50% 50%; will-change: transform; }
+/* Акварельна фактура: готова картинка під колесом (wheel.js, «Акварельна фактура колеса»). Коли вона є (.tx), заливки
+   сегментів прозорі й просвіти між ними показують папір сторінки; вибраний сегмент — nastii поверх фактури. */
+.wheel-tex { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.wheel-rot.tx .wheel-tex { opacity: 1; transition: opacity .3s ease; }
+#wheel { position: relative; }
+.wheel-rot.tx .seg .fill { stroke: none; }
+.wheel-rot.tx .seg:not(.on):not(.off) .fill { fill-opacity: 0; }
+.wheel-rot.tx .seg.on .fill { fill-opacity: .86; }
 .hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
 .hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
 .spin-lab { margin: 14px 0 6px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
