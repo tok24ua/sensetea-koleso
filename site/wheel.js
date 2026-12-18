@@ -40,10 +40,10 @@
   const notesWord = n => plural(n, 'нота', 'ноти', 'нот');
   const num1 = v => { const r = Math.round(v * 10) / 10; return String(r).replace('.', ','); };
 
-  const TINTS = [ // [сектор, нота] — бліді тони настою, як на сторінці «Атлас смаків»
-    ['#e3c3b5', '#eedcd3'], ['#ebcb9e', '#f3e0c5'], ['#ddb07c', '#ecd1ae'], ['#e6c27a', '#f0daaa'],
-    ['#eeddb8', '#f5ead3'], ['#cfa58c', '#e3c9b9'], ['#d8b48a', '#e9d3b8'], ['#e5d0a3', '#f0e3c7'],
-    ['#d7ac97', '#e8cdbf'], ['#c2b4a5', '#dcd2c7'], ['#b8bea3', '#d6dac8'], ['#cdd3ba', '#e3e6d7']
+  const TINTS = [ // [сектор, нота] — насиченіші тони настою (вибір Юрія 18.12): ті самі відтінки, що були, трохи густіші
+    ['#ddad98', '#e7c7b7'], ['#d9b98c', '#e5cfb0'], ['#d2a878', '#ddc099'], ['#cfae6e', '#ddc899'],
+    ['#e0cda2', '#e9dabc'], ['#d3a488', '#dcb59c'], ['#d2a979', '#dfc29e'], ['#d9c08c', '#e4d3af'],
+    ['#d8a58c', '#e0b8a3'], ['#bfae9c', '#d0c0af'], ['#abb38f', '#c7cdb1'], ['#bec7a2', '#d4dac0']
   ];
   const TYPE_DOTS = { shu: '#7b5132', shen: '#6e6a3e', red: '#8c3b24', ulun: '#5e8f86', white: '#e6dcc8', green: '#879c5c', yellow: '#ddb54e', kheicha: '#2b1d16' };
 
@@ -282,6 +282,7 @@
       const c0 = M.cards.get(id); return { names: [c0.name, c0.short], span: ang[i] / Math.max(1, x.notes.length) };
     }))), g.outer[0] + 5, g.outer[1] - fsC * 2, { sizes: noteSizes, multi: false, weight: 600 }) : [];
     let noteN = 0;
+    const texPaths = [];
     v.sectors.forEach((x, i) => {
       const s = x.s, notes = x.notes;
       const a0 = a, a1 = a + ang[i]; a = a1;
@@ -291,6 +292,7 @@
       const fit = fitsSec[i];
       const role = `role="button" tabindex="-1" data-ring="sec" aria-describedby="hint-${s.key}"` + (expert ? ' aria-expanded="false"' : ' aria-pressed="false"');
       const pd = ringPath(c, r0, r1, a0, a1);
+      texPaths.push([pd, s.tint[0]]);
       const [dx, dy] = pt(c, r1 - 6, th);
       const cp = 'cp-' + s.key;
       parts.push(`<g class="seg sec" data-key="${s.key}" ${role}><clipPath id="${cp}"><path d="${pd}"/></clipPath><path class="fill" d="${pd}" fill="${s.tint[0]}"/><path class="ring" d="${pd}" clip-path="url(#${cp})"/>${fit ? labelSVG(c, th, fit) : ''}${countSVG(c, r1 - g.cz / 2 - (expert ? 2 : 0), th, fsC)}${expert ? `<circle class="pdot" cx="${f2(dx)}" cy="${f2(dy)}" r="3"/>` : ''}</g>`);
@@ -301,6 +303,7 @@
           const card = M.cards.get(id);
           card.geo = { a0: b0, a1: b1, th: bt };
           const npd = ringPath(c, q0, q1, b0, b1);
+          texPaths.push([npd, s.tint[1]]);
           if (wide) {
             const nf = fitsNote[noteN++];
             const ncp = 'cp-n-' + j + '-' + s.key;
@@ -332,9 +335,97 @@
     W.sig = layoutSig(v);
     paintWheel();
     spinApply(true);
+    texPaint(texPaths, size);
   }
 
   function segPath(g) { const p = g.querySelector('.fill'); return p ? p.getAttribute('d') : ''; }
+
+  /* ================= Акварельна фактура колеса ================= */
+  // Варіант «Обидві разом» із прототипу (вибір Юрія 18.12): м'яка заливка з хмарками й дрібне зерно; фарба густішає
+  // до країв сегмента, по краю — тонка темніша лінія, між сегментами — просвіти паперу. Темніші місця — той самий колір
+  // густіше (фарба лягла двічі), світліші — крізь фарбу просвічує папір.
+  // SVG з фільтром один раз перетворюється на картинку на полотні під колесом (#wheelTex), і колесо крутить уже готову
+  // картинку. Живого фільтра в колесі, що крутиться, не став: браузер перемальовує його шматками, і плями блимають.
+  // Поки картинка не готова (або якщо браузер її не намалював), сегменти лишаються пласкими — тими самими тонами.
+  const TEX = { wob: 1.4, clouds: [0.009, 0.40, 0.30], blooms: [0.04, 0.10], mott: [0.2, 0.26, 0.14], speck: [1.0, 0.18, 0.10], pool: [7, 0.42], rim: [1.1, 0.45], paper: 0.035, maxPx: 1100 };
+  // 21 значення для feComponentTransfer: ламана через точки [x, y]
+  const texTbl = pts => Array.from({ length: 21 }, (_, j) => {
+    const x = j / 20; let y = pts[pts.length - 1][1];
+    for (let q = 1; q < pts.length; q++) if (x <= pts[q][0]) { const [x0, y0] = pts[q - 1], [x1, y1] = pts[q]; y = y0 + (y1 - y0) * (x - x0) / (x1 - x0 || 1); break; }
+    return Math.max(0, y).toFixed(3);
+  }).join(' ');
+  function texFilter(size) {
+    const k = size / 600, v = TEX, P = [], dark = [], light = [];
+    const noise = (res, fq, oct, seed) => P.push(`<feTurbulence type="fractalNoise" baseFrequency="${f2(fq / k * 1000) / 1000}" numOctaves="${oct}" seed="${seed}" result="${res}"/>`);
+    // маска в альфі: з червоного каналу шуму ('R') або з прозорості ('A'), значення — за ламаною
+    const mask = (src, res, ch, pts, list) => {
+      const row = ch === 'A' ? '0 0 0 1 0' : '1 0 0 0 0';
+      P.push(`<feColorMatrix in="${src}" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${row}" result="${res}c"/>`,
+        `<feComponentTransfer in="${res}c" result="${res}"><feFuncA type="table" tableValues="${texTbl(pts)}"/></feComponentTransfer>`);
+      list.push(res);
+    };
+    const sum = (list, tag) => { let d = list[0]; list.slice(1).forEach((m, j) => { P.push(`<feComposite in="${d}" in2="${m}" operator="arithmetic" k2="1" k3="1" result="${tag}${j}"/>`); d = tag + j; }); return d; };
+    noise('nw', 0.03, 2, 7);
+    P.push(`<feDisplacementMap in="SourceGraphic" in2="nw" scale="${f2(v.wob * k)}" xChannelSelector="R" yChannelSelector="G" result="shape"/>`);
+    noise('nc', v.clouds[0], 4, 3);
+    mask('nc', 'dc', 'R', [[0, 0], [0.46, 0], [0.7, v.clouds[1]], [1, v.clouds[1]]], dark);
+    mask('nc', 'lc', 'R', [[0, v.clouds[2]], [0.28, v.clouds[2]], [0.44, 0], [1, 0]], light);
+    noise('nm', v.mott[0], 3, 41);
+    mask('nm', 'dm', 'R', [[0, 0], [0.46, 0], [0.76, v.mott[1]], [1, v.mott[1]]], dark);
+    mask('nm', 'lm', 'R', [[0, v.mott[2]], [0.22, v.mott[2]], [0.45, 0], [1, 0]], light);
+    noise('nb', v.blooms[0], 2, 23);
+    mask('nb', 'db', 'R', [[0, 0], [0.52, 0], [0.68, v.blooms[1]], [1, v.blooms[1]]], dark);
+    noise('ng', v.speck[0], 2, 9);
+    mask('ng', 'dg', 'R', [[0, 0], [0.6, 0], [0.75, v.speck[1]], [1, v.speck[1]]], dark);
+    mask('ng', 'lg', 'R', [[0, v.speck[2]], [0.27, v.speck[2]], [0.4, 0], [1, 0]], light);
+    P.push(`<feGaussianBlur in="shape" stdDeviation="${f2(v.pool[0] * k)}" result="ba"/>`);
+    mask('ba', 'dp', 'A', [[0, v.pool[1]], [0.5, v.pool[1] * 0.6], [0.85, v.pool[1] * 0.1], [1, 0]], dark);
+    P.push(`<feMorphology in="shape" operator="erode" radius="${f2(v.rim[0] * k)}" result="er"/>`, '<feComposite in="shape" in2="er" operator="out" result="rb"/>',
+      `<feGaussianBlur in="rb" stdDeviation="${f2(0.4 * k)}" result="rbb"/>`);
+    mask('rbb', 'dr', 'A', [[0, 0], [1, v.rim[1]]], dark);
+    const d = sum(dark, 'ds'), l = sum(light, 'ls');
+    P.push('<feComposite in="shape" in2="shape" operator="arithmetic" k1="0.6" k2="0.4" result="pig"/>', // густа фарба: колір, помножений сам на себе
+      `<feComposite in="${l}" in2="shape" operator="in" result="lcs"/>`, '<feFlood flood-color="#fbf6ec" result="pap"/>',
+      '<feComposite in="pap" in2="lcs" operator="in" result="pa"/>', '<feComposite in="shape" in2="lcs" operator="out" result="pb"/>',
+      '<feComposite in="pa" in2="pb" operator="arithmetic" k2="1" k3="1" result="lit"/>',
+      `<feComposite in="pig" in2="${d}" operator="in" result="ga"/>`, `<feComposite in="lit" in2="${d}" operator="out" result="gb"/>`,
+      '<feComposite in="ga" in2="gb" operator="arithmetic" k2="1" k3="1" result="dense"/>');
+    noise('np', 0.11, 3, 17); // рельєф паперу: світло зверху зліва
+    const t1 = texTbl([[0, 1 - v.paper * 2], [0.6, 1 - v.paper], [0.85, 1], [1, 1]]), t2 = texTbl([[0, 1 - v.paper * 2.2], [0.6, 1 - v.paper * 1.1], [0.85, 1], [1, 1]]);
+    P.push('<feDiffuseLighting in="np" surfaceScale="1.2" diffuseConstant="1" lighting-color="#fff" result="lt"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>',
+      `<feComponentTransfer in="lt" result="ml"><feFuncR type="table" tableValues="${t1}"/><feFuncG type="table" tableValues="${t1}"/><feFuncB type="table" tableValues="${t2}"/><feFuncA type="discrete" tableValues="1"/></feComponentTransfer>`,
+      '<feComposite in="dense" in2="ml" operator="arithmetic" k1="1" result="rel"/>', '<feComposite in="rel" in2="shape" operator="in"/>');
+    return `<filter id="t" filterUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}" color-interpolation-filters="sRGB">${P.join('')}</filter>`;
+  }
+  let texJob = 0, texTimer = 0;
+  function texPaint(paths, size) {
+    const rot = $('#wheelRot'), cv = $('#wheelTex');
+    if (!rot || !cv) return;
+    const job = ++texJob;
+    rot.classList.remove('tx'); // нова розкладка: стара картинка вже не пасує
+    clearTimeout(texTimer);
+    texTimer = setTimeout(() => {
+      const W = Math.round(size * Math.min(Math.max(1, window.devicePixelRatio || 1), TEX.maxPx / size));
+      const gap = f2(Math.max(3, size / 220));
+      // просвіти між сегментами: у масці кожен сегмент білий із чорною обвідкою
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${size} ${size}"><defs>${texFilter(size)}` +
+        `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><g fill="#fff" stroke="#000" stroke-width="${gap}">${paths.map(p => `<path d="${p[0]}"/>`).join('')}</g></mask></defs>` +
+        `<g filter="url(#t)"><g mask="url(#m)">${paths.map(p => `<path d="${p[0]}" fill="${p[1]}"/>`).join('')}</g></g></svg>`;
+      const img = new Image();
+      img.onload = () => {
+        const put = src => {
+          if (job !== texJob) return;
+          try {
+            cv.width = cv.height = W;
+            cv.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, W, W); // програмне малювання: однаково на всіх відеокартах
+            rot.classList.add('tx');
+          } catch (e) { /* лишаються пласкі сегменти */ }
+        };
+        if (window.createImageBitmap) createImageBitmap(img).then(put, () => put(img)); else put(img);
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }, 60);
+  }
 
   /* ================= Обертання колеса ================= */
   // Колесо повільно крутиться; швидкість — «Стоп · Повільно · Швидше» під колесом (вибір пам'ятає браузер).
@@ -346,10 +437,10 @@
   const SPEEDS = { stop: 0, slow: 360 / 110, fast: 360 / 45 };
   const SP = { speed: 'slow', phi: 0, q: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
   function spinApply(force) {
-    const svg = $('#wheel');
-    if (!svg) return;
+    const svg = $('#wheel'), rot = $('#wheelRot');
+    if (!svg || !rot) return;
     SP.phi = ((SP.phi % 360) + 360) % 360;
-    svg.style.transform = SP.phi ? `rotate(${SP.phi.toFixed(2)}deg)` : '';
+    rot.style.transform = SP.phi ? `rotate(${SP.phi.toFixed(2)}deg)` : '';
     if (force) { SP.lbls = $$('.lbl[data-th]', svg); SP.cnts = $$('.cnt[data-cx]', svg); }
     SP.lbls.forEach(t => {
       const h = ((Number(t.dataset.th) + SP.phi) % 360 + 360) % 360 < 180 ? '0' : '1';
