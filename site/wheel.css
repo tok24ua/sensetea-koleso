@@ -67,7 +67,7 @@ img { max-width: 100%; }
 .mark { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 3px; background: var(--dianhong); color: var(--moloko); font: 400 24px/1 var(--cjk);
   -webkit-mask: url("pechatka-faktura.svg") center / 100% 100% no-repeat; mask: url("pechatka-faktura.svg") center / 100% 100% no-repeat; }
 .word { font: 700 21px/24px var(--display); }
-@media (max-width: 419px) { .state { padding: 12px 10px; } .state .seal { gap: 8px; } .state .word { font-size: 19px; } } /* «медитація» влазить у вузьку плитку */
+@media (max-width: 499px) { .state { padding: 12px 8px; } .state .seal { gap: 6px; } .state .mark { width: 30px; height: 30px; font-size: 20px; } .state .word { font-size: 17px; } } /* «медитативний» влазить у вузьку плитку від 360 px */
 .line { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 /* Вибраний стан: папір svitlyi, рамка dianhong 2 px (1 px рамки + 1 px тіні — без зсуву), depth-1, текст puer */
 .state[aria-pressed="true"] { background: var(--svitlyi); border-color: var(--dianhong); box-shadow: inset 0 0 0 1px var(--dianhong), var(--depth-1); color: var(--puer); }
@@ -403,8 +403,9 @@ html.locked { overflow: hidden; }
   .hero-title { margin: 0; max-width: none; }
   .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
   .state { padding: 12px 14px; gap: 6px; }
-  /* Ліва колонка така завширшки, щоб колесо було якомога більшим і влазило у висоту екрана; коло йде до її країв */
-  .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - var(--wheel-over, 218px)), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
+  /* Ліва колонка з колесом — до середини екрана (рішення Юрія 18.12), але не ширша за 60 % вмісту, щоб лишилось місце чаям.
+     Якщо колонка вища за екран, вона гортається сама: угорі завжди видно картку з питанням і верх колеса з позначкою. */
+  .cols { display: grid; grid-template-columns: clamp(420px, calc(50vw - var(--pad)), 60%) minmax(0, 1fr); gap: 32px; align-items: start; }
   .wheel-col { container-type: inline-size; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 8px; }
   .wheel-box { max-width: none; }
   .ask { margin-bottom: 16px; padding: 8px 14px 8px; }
