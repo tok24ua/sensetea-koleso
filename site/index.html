@@ -85,20 +85,16 @@
         <button class="spin" type="button" data-spin="slow" aria-pressed="true">Повільно</button>
         <button class="spin" type="button" data-spin="fast" aria-pressed="false">Швидше</button>
       </div>
+      <div class="player" id="player" hidden>
+        <p class="pl-title">Під платівку: The Ironsides — «Changing Light»</p>
+        <iframe class="pl-frame" id="plFrame" title="Плеєр Bandcamp: The Ironsides — Changing Light" src="about:blank" seamless></iframe>
+      </div>
       <p class="spin-lab" id="stylLab">Стиль колеса</p>
       <div class="spin-ctl" id="stylCtl" role="group" aria-labelledby="stylLab">
         <button class="spin" type="button" data-styl="akvarel" aria-pressed="true">Акварель</button>
         <button class="spin" type="button" data-styl="obiem" aria-pressed="false">Об’ємний</button>
         <button class="spin" type="button" data-styl="zmish" aria-pressed="false">Змішаний</button>
         <button class="spin" type="button" data-styl="plativka" aria-pressed="false">Платівка</button>
-      </div>
-      <div class="player" id="player" role="group" aria-label="Програвач" hidden>
-        <button class="btn btn-outline pl-btn" type="button" id="plBtn" aria-pressed="false">Грати</button>
-        <div class="pl-info">
-          <p class="pl-title">«Вечірнє світло» <span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i></span></p>
-          <p class="pl-sub" id="plNote">Мелодія SenseTea в настрої старого кіно</p>
-        </div>
-        <label class="pl-vol"><span class="sr">Гучність</span><input type="range" id="plVol" min="0" max="100" value="60"></label>
       </div>
       <p class="wheel-hint" id="wheelHint">Торкнися смаку, щоб звузити список. Можна кілька.</p>
       <div class="panel" id="panel" data-zone="panel" hidden></div>
