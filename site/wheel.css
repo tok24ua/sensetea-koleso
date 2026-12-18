@@ -91,6 +91,7 @@ img { max-width: 100%; }
 .chip, .state, .mode { -webkit-touch-callout: none; }
 .seg { cursor: pointer; outline: none; }
 .seg .fill { stroke: var(--sep); stroke-width: 1.5; transition: fill .18s ease; }
+.seg.sec .fill, .seg.note:not(.tick) .fill { filter: url(#petal); } /* опуклі пелюстки; вузькі риски нот на телефоні — пласкі */
 .seg text { fill: var(--puer); pointer-events: none; }
 .seg .lbl { font-family: var(--text); font-weight: 500; }
 .seg .cnt { font-family: var(--text); font-weight: 600; }

@@ -246,6 +246,25 @@
     return n.map(() => 360 / n.length);
   }
 
+  // Опуклі пелюстки (вибір Юрія 18.12). Світло зліва згори: рівна середина пелюстки лишає свій тон із TINTS,
+  // край до світла трохи світлішає, протилежний — темнішає, під пелюсткою легка тінь. Підписи фільтр не чіпає.
+  function petalDefs(size) {
+    const sd = Math.max(4, size / 70).toFixed(1), dy = Math.max(1.5, size / 320).toFixed(1), bl = Math.max(1.5, size / 300).toFixed(1);
+    const lin = (k, b) => ['R', 'G', 'B'].map(ch => `<feFunc${ch} type="linear" slope="${k}" intercept="${b}"/>`).join('');
+    const light = '<feDistantLight azimuth="225" elevation="60"/>';
+    return '<defs><filter id="petal" x="-6%" y="-6%" width="112%" height="116%" color-interpolation-filters="sRGB">' +
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${sd}" result="b"/>` +
+      `<feDiffuseLighting in="b" surfaceScale="3" diffuseConstant="1" lighting-color="#ffffff" result="d">${light}</feDiffuseLighting>` +
+      // рівна поверхня під світлом на висоті 60° дає sin 60° = 0,866: тінь нормуємо до 1, світло беремо лише понад неї
+      `<feComponentTransfer in="d" result="shade">${lin(1.1547, 0)}</feComponentTransfer>` +
+      `<feComponentTransfer in="d" result="hi">${lin(7.46, -6.46)}</feComponentTransfer>` +
+      '<feComposite in="SourceGraphic" in2="shade" operator="arithmetic" k1="1" result="sh"/>' +
+      '<feComposite in="sh" in2="hi" operator="arithmetic" k2="1" k3=".35" result="lit"/>' +
+      '<feComposite in="lit" in2="SourceAlpha" operator="in" result="body"/>' +
+      `<feDropShadow in="body" dx="0" dy="${dy}" stdDeviation="${bl}" flood-color="#2B1D16" flood-opacity=".24"/>` +
+      '</filter></defs>';
+  }
+
   function buildWheel(vIn) {
     const box = $('#wheelBox'), svg = $('#wheel');
     const size = Math.floor(Math.min(box.clientWidth || 320, 920));
@@ -264,7 +283,7 @@
     g.c = c; g.R = R; g.wide = wide; W.geo = g;
     const ang = sectorAngles(v, wide ? 21 : 28);
     let a = ang.length ? -ang[0] / 2 : 0;
-    const parts = [];
+    const parts = [petalDefs(size)];
     // Підписи на колі — від 14 px. Не влазить і коротка назва — підпису на колі немає, нота є в панелі сектора.
     const sizes = size >= 640 ? [19, 18, 17, 16, 15, 14] : size >= 520 ? [17, 16, 15, 14] : size >= 420 ? [15, 14] : [14];
     const noteSizes = size >= 700 ? [15, 14] : [14];
