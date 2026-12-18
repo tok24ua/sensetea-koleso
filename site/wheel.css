@@ -102,6 +102,22 @@ img { max-width: 100%; }
 .wheel-rot.tx .seg.on .fill { fill-opacity: .86; }
 .hub-fix { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 5px rgba(43, 29, 22, .22); pointer-events: none; }
 .hub-fix img { display: block; width: 100%; height: 100%; border-radius: 50%; -webkit-user-drag: none; }
+/* Картка з питанням над колесом і позначка, на яку вона показує (wheel.js, «Картка з питанням»).
+   Висоту вмісту задає wheel.js за найдовшим варіантом, щоб колесо не стрибало, коли міняється кількість рядків. */
+.ask { position: relative; margin: 0 0 24px; padding: 12px 14px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
+.ask[hidden], .wheel-mark[hidden] { display: none; }
+.ask-in { transition: opacity .16s ease; }
+.ask-in.swap { opacity: 0; }
+.ask-kicker { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
+.ask-q { margin: 2px 0 0; font: 700 22px/28px var(--display); color: var(--puer); }
+.ask-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ask-acts .btn { flex: 1 1 auto; height: 44px; padding: 0 8px; }
+.ask-yes[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); }
+.ask-tip { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 9px 10px; text-align: left; background: var(--atlas); border: 1px solid var(--svitlyi); border-radius: 4px; font: 400 17px/24px var(--text); color: var(--puer); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ask-tip b { font-weight: 600; }
+.ask-tip .pr { color: var(--t82); white-space: nowrap; }
+.ask-measure { position: absolute; left: -9999px; top: 0; margin: 0; visibility: hidden; pointer-events: none; }
+.wheel-mark { position: absolute; left: 50%; top: -16px; z-index: 2; width: 20px; height: 13px; margin-left: -10px; background: var(--dianhong); clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: none; }
 .spin-lab { margin: 14px 0 6px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
 .spin-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--svitlyi); border-radius: 4px; }
 .spin { min-height: 44px; padding: 0 14px; border: 0; border-radius: 3px; background: transparent; color: var(--puer); font: 600 16px/20px var(--text); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -377,9 +393,12 @@ html.locked { overflow: hidden; }
   .lead { max-width: min(44em, calc(100vw - 500px)); margin-top: 6px; } /* не заходить на сонце й журавлів праворуч */
   .state { padding: 12px 14px; gap: 6px; }
   /* Ліва колонка така завширшки, щоб колесо було якомога більшим і влазило у висоту екрана; коло йде до її країв */
-  .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - 140px), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .cols { display: grid; grid-template-columns: clamp(420px, calc(100vh - 324px), 58%) minmax(0, 1fr); gap: 32px; align-items: start; }
   .wheel-col { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; scrollbar-width: thin; padding: 2px 2px 8px; }
   .wheel-box { max-width: none; }
+  .ask { margin-bottom: 20px; padding: 10px 14px 12px; }
+  .modes { margin-bottom: 12px; }
+  .ask-q { font-size: 20px; line-height: 26px; }
   .chosen { margin-top: 0; }
   .results-col > .results-title:first-child, .chosen[hidden] + .results-title { margin-top: 0; }
   .tea { padding: 20px; }
@@ -395,6 +414,15 @@ html.locked { overflow: hidden; }
   @keyframes cart-in { from { transform: translateX(32px); opacity: 0; } }
   .cart-acts { flex-direction: row; flex-wrap: wrap; }
   .cart-acts .btn { width: auto; flex: 1 1 auto; }
+}
+/* Високий екран: картка з питанням — в один ряд із кнопками (≈150 px), тож колесо може бути більшим.
+   На нижчому екрані картка складена стовпчиком (до ≈220 px), і під неї лишено більше місця. */
+@media (min-width: 960px) and (min-height: 872px) {
+  .cols { grid-template-columns: clamp(420px, calc(100vh - 252px), 58%) minmax(0, 1fr); }
+  .ask-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+  .ask-acts { margin-top: 0; flex-wrap: nowrap; }
+  .ask-acts .btn { padding: 0 12px; }
+  .ask-tip { grid-column: 1 / -1; }
 }
 @media (min-width: 1200px) { .cols { gap: 48px; } }
 @media (min-width: 1280px) { :root { --pad: 64px; } }
