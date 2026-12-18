@@ -47,8 +47,8 @@ img { max-width: 100%; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(180deg, rgba(243, 235, 221, 0) 30%, rgba(243, 235, 221, .7) 72%, var(--moloko) 100%); }
 .hero-in { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
-/* Монета в шапці — та сама печатка, що в центрі колеса: дяньхунова з гаслом, фактура відтиску, 78 % */
-.coin { display: block; width: 88px; height: 88px; opacity: .78; -webkit-mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; }
+/* Монета в шапці — основна кругла з гаслом у затверджених кольорах (sensetea-coin.svg), трохи приглушена: 85 % */
+.coin { display: block; width: 88px; height: 88px; opacity: .85; }
 .hero h1 { margin: 16px 0 8px; max-width: 12em; font: 700 34px/1.1 var(--display); color: var(--dianhong); text-shadow: 0 .04em .08em rgba(43, 29, 22, .22); }
 .lead { margin: 0; max-width: 30em; font-size: 17px; line-height: 26px; color: var(--t82); }
 
