@@ -53,7 +53,7 @@
   const TYPE_ORDER = ['shu', 'shen', 'red', 'ulun', 'white', 'green', 'yellow', 'kheicha'];
   const TYPE_NAMES = { shu: 'Шу пуер', shen: 'Шен пуер', red: 'Червоний', ulun: 'Улун', white: 'Білий', green: 'Зелений', yellow: 'Жовтий', kheicha: 'Хей ча' };
   const typeName = k => TYPE_NAMES[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Інші');
-  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, packs: {}, foto: {}, fotoDemo: false, found: null, gone: null, chaiURL: null, listOpen: false, rows: [], counts: new Map() };
+  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, packs: {}, foto: {}, found: null, gone: null, chaiURL: null, listOpen: false, rows: [], counts: new Map() };
 
   const isSector = k => M.sectorByKey.has(k);
   const nameOf = k => (isSector(k) ? M.sectorByKey.get(k).name : (M.cards.get(k) || {}).name || k);
@@ -1046,11 +1046,12 @@
   }
 
   /* ================= Фото чаю ================= */
-  // Фото з foto/foto.json за артикулом, потім за кодом серії. Тестові (?foto=demo): частина чаїв — одне фото, частина — три.
+  // Фото з foto/foto.json за артикулом, потім за кодом серії. Немає своїх — тестові зі списку demo:
+  // частина чаїв отримує одне фото, частина — три. Порожній список demo вимикає тестові фото.
   function photosFor(t) {
     const own = M.foto.teas[t.sku] || M.foto.teas[t.series];
     if (Array.isArray(own) && own.length) return own;
-    if (!S.fotoDemo || !M.foto.demo.length) return [];
+    if (!M.foto.demo.length) return [];
     const odd = Array.from(t.sku).reduce((a, ch) => a + ch.charCodeAt(0), 0) % 2;
     return odd ? M.foto.demo : M.foto.demo.slice(0, 1);
   }
@@ -1630,7 +1631,6 @@
     if ((q.get('rezhym') || '').toLowerCase() === 'znavtsi') S.mode = 'expert';
     S.types = Array.from(new Set(toList(q.get('vyd'))));
     S.gaba = q.get('gaba') === '1';
-    S.fotoDemo = q.get('foto') === 'demo';
     S.chaiURL = (q.get('chai') || '').trim() || null;
     const keys = toList(q.get('smaky')).filter(k => isSector(k) || M.cards.has(k));
     keys.forEach(k => {
@@ -1649,7 +1649,6 @@
     if (S.mode === 'expert') parts.push('rezhym=znavtsi');
     if (S.sel.length) parts.push('smaky=' + S.sel.join(','));
     if (S.found) parts.push('chai=' + encodeURIComponent(S.found));
-    if (S.fotoDemo) parts.push('foto=demo');
     const qs = parts.length ? '?' + parts.join('&') : '';
     try {
       if (window.location.search !== qs) window.history.replaceState(null, '', window.location.pathname + qs + window.location.hash);
