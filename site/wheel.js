@@ -53,7 +53,7 @@
   const TYPE_ORDER = ['shu', 'shen', 'red', 'ulun', 'white', 'green', 'yellow', 'kheicha'];
   const TYPE_NAMES = { shu: 'Шу пуер', shen: 'Шен пуер', red: 'Червоний', ulun: 'Улун', white: 'Білий', green: 'Зелений', yellow: 'Жовтий', kheicha: 'Хей ча' };
   const typeName = k => TYPE_NAMES[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Інші');
-  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, packs: {}, foto: {}, fotoDemo: false, listOpen: false, rows: [], counts: new Map() };
+  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, packs: {}, foto: {}, fotoDemo: false, found: null, gone: null, chaiURL: null, listOpen: false, rows: [], counts: new Map() };
 
   const isSector = k => M.sectorByKey.has(k);
   const nameOf = k => (isSector(k) ? M.sectorByKey.get(k).name : (M.cards.get(k) || {}).name || k);
@@ -120,7 +120,7 @@
     return {
       sku: String(t.sku || ''), series: String(t.series || ''), category, type: typeOf(category),
       name, display: gaba ? (name.replace(/\s*\(\s*(?:gaba|габа)\s*\)/i, '').replace(/\s*\b(?:gaba)\b/i, '').trim() || name) : name, gaba,
-      year: t.year || '', availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
+      pinyin: String(t.pinyin || ''), year: t.year || '', availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
       main, extra, expert: String(t.level || '').toLowerCase() === 'знавець',
       tastes: new Set(ids), order: ids, sectors
     };
@@ -451,6 +451,180 @@
   }
   function selHits(id) { return S.sel.some(k => k === id || (isSector(k) && M.sectorByKey.get(k).notes.includes(id))); }
 
+  /* ================= Пошук чаю за назвою ================= */
+  // Збіг — з початку будь-якого слова в назві, у піньїні або з початку артикула.
+  // Регістр, апострофи, лапки, дужки й тире не важать; «ґ» = «г».
+  const Q_DROP = /['’ʼ`´]/;
+  const Q_SEP = /[\s\-\u2010-\u2015_.,;:!?/\\()[\]{}«»"„“”№+·]/;
+  function normIdx(src) {
+    let out = '';
+    const map = [];
+    const str = String(src || '');
+    for (let i = 0; i < str.length; i++) {
+      let c = str[i].toLowerCase();
+      if (c === 'ґ') c = 'г';
+      if (Q_DROP.test(c)) continue;
+      if (Q_SEP.test(c)) { if (out && out[out.length - 1] !== ' ') { out += ' '; map.push(i); } continue; }
+      out += c; map.push(i);
+    }
+    if (out.endsWith(' ')) { out = out.slice(0, -1); map.pop(); }
+    return { s: out, map };
+  }
+  const skuKey = v => String(v || '').toLowerCase().replace(/[^0-9a-zа-яіїєґ]/g, '');
+  function matchTea(t, q) {
+    const k = t._q || (t._q = { n: normIdx(t.display), p: normIdx(t.pinyin), s: skuKey(t.sku) });
+    let i = (' ' + k.n.s).indexOf(' ' + q);
+    if (i >= 0) return { g: i === 0 ? 0 : 1, f: 'n', i };
+    i = (' ' + k.p.s).indexOf(' ' + q);
+    if (i >= 0 && t.pinyin !== t.display) return { g: 2, f: 'p', i };
+    const qs = skuKey(q);
+    if (qs.length >= 2 && k.s.startsWith(qs)) return { g: 3, f: 's' };
+    if (t.gaba && q.length >= 2 && ('gaba'.startsWith(q) || 'габа'.startsWith(q))) return { g: 1, f: '' };
+    return null;
+  }
+  function searchTeas(raw) {
+    const q = normIdx(raw).s;
+    if (!q) return [];
+    const out = [];
+    M.teas.forEach((t, idx) => { const m = matchTea(t, q); if (m) out.push({ t, m, idx, len: q.length }); });
+    return out.sort((a, b) => a.m.g - b.m.g || a.idx - b.idx);
+  }
+  function underline(orig, nm, i, len) {
+    const a = nm.map[i], b = nm.map[Math.min(i + len, nm.map.length) - 1] + 1;
+    return esc(orig.slice(0, a)) + '<u>' + esc(orig.slice(a, b)) + '</u>' + esc(orig.slice(b));
+  }
+  const priceText = t => (t.packs.length > 1 ? `від ${t.minPrice} грн` : `${t.minPrice} грн`);
+  function suggHTML(r, k) {
+    const t = r.t, m = r.m;
+    const name = m.f === 'n' ? underline(t.display, t._q.n, m.i, r.len) : esc(t.display);
+    const meta = [t.category.toLowerCase(), t.year, priceText(t)].filter(Boolean).map(x => esc(String(x)));
+    if (m.f === 'p') meta.unshift(underline(t.pinyin, t._q.p, m.i, r.len));
+    if (m.f === 's') meta.unshift(esc(t.sku));
+    const label = [t.display, t.category.toLowerCase(), t.year, priceText(t)].filter(Boolean).join(', ') + (t.gaba ? ', GABA' : '');
+    return `<li class="sugg" role="option" id="qo-${k}" data-sku="${esc(t.sku)}" aria-selected="false" aria-label="${esc(label)}">` +
+      `<span class="s-top"><span class="s-name">${name}</span>${t.gaba ? '<span class="gaba gaba-sm" aria-hidden="true">GABA</span>' : ''}</span>` +
+      `<span class="s-meta">${meta.join(' · ')}</span></li>`;
+  }
+  const QS = { items: [], active: -1, sent: '' };
+  let qStatusTimer = 0;
+  function qStatus(text) {
+    clearTimeout(qStatusTimer);
+    qStatusTimer = setTimeout(() => { $('#qStatus').textContent = text; }, 450);
+  }
+  function qClose() {
+    $('#qPop').hidden = true;
+    const inp = $('#q');
+    inp.setAttribute('aria-expanded', 'false');
+    inp.removeAttribute('aria-activedescendant');
+    QS.active = -1;
+  }
+  function qRender() {
+    const inp = $('#q'), pop = $('#qPop'), list = $('#qList'), msg = $('#qMsg');
+    const raw = inp.value;
+    $('#qClear').hidden = !raw;
+    QS.active = -1;
+    inp.removeAttribute('aria-activedescendant');
+    if (!normIdx(raw).s) { QS.items = []; list.innerHTML = ''; qClose(); return; }
+    pop.hidden = false;
+    if (!M.loaded) {
+      QS.items = []; list.innerHTML = ''; list.hidden = true;
+      msg.textContent = 'Завантажую чаї…'; msg.hidden = false;
+      inp.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const all = searchTeas(raw);
+    QS.items = all.slice(0, 8);
+    if (!QS.items.length) {
+      list.innerHTML = ''; list.hidden = true;
+      msg.innerHTML = `Такого чаю зараз немає. Спробуй іншу назву або <a href="${esc(CONFIG.questionsTelegram)}" target="_blank" rel="noopener">напиши нам у Telegram</a>`;
+      msg.hidden = false;
+      inp.setAttribute('aria-expanded', 'false');
+      qStatus('Такого чаю зараз немає');
+      return;
+    }
+    msg.hidden = true;
+    list.innerHTML = QS.items.map(suggHTML).join('');
+    list.hidden = false;
+    list.scrollTop = 0;
+    inp.setAttribute('aria-expanded', 'true');
+    qStatus(`${all.length} ${teasWord(all.length)} знайдено`);
+  }
+  function qActivate(k) {
+    const opts = $$('#qList .sugg');
+    if (!opts.length) return;
+    QS.active = (k + opts.length) % opts.length;
+    opts.forEach((o, j) => { const on = j === QS.active; o.classList.toggle('active', on); o.setAttribute('aria-selected', String(on)); });
+    const cur = opts[QS.active];
+    $('#q').setAttribute('aria-activedescendant', cur.id);
+    cur.scrollIntoView({ block: 'nearest' });
+  }
+  function qSendSearch() {
+    const term = $('#q').value.trim();
+    if (term && term !== QS.sent) { QS.sent = term; track('search', { search_term: term }); }
+  }
+  function showFound(sku, focus) {
+    const el = $(`#results .tea[data-sku="${CSS.escape(sku)}"]`);
+    if (!el) return;
+    (el.closest('.found') || el).scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    if (focus) { const h = $('.tea-name', el); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+  function qSelect(sku) {
+    const t = M.teas.find(x => x.sku === sku);
+    if (!t) return;
+    qSendSearch();
+    S.found = sku; S.gone = null; S.open = sku;
+    $('#q').value = t.display;
+    QS.sent = t.display;
+    $('#qClear').hidden = false;
+    qClose();
+    track('select_item', { item_list_name: 'search', items: [{ item_id: t.sku, item_name: t.name }] });
+    update();
+    showFound(sku, true);
+  }
+  function qClear() {
+    $('#q').value = '';
+    QS.items = [];
+    $('#qList').innerHTML = '';
+    $('#qClear').hidden = true;
+    qClose();
+    if (S.found || S.gone) {
+      if (S.open === S.found && !S.rows.some(r => r.t.sku === S.found)) S.open = null;
+      S.found = null; S.gone = null;
+      update();
+    }
+  }
+  function setupSearch() {
+    const inp = $('#q');
+    inp.addEventListener('input', () => { qRender(); });
+    inp.addEventListener('focus', () => { if (inp.value && !(S.found && inp.value === (M.teas.find(t => t.sku === S.found) || {}).display)) qRender(); });
+    inp.addEventListener('keydown', e => {
+      const open = !$('#qPop').hidden && QS.items.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!open) { qRender(); if (!QS.items.length) return; }
+        qActivate(QS.active < 0 ? (e.key === 'ArrowDown' ? 0 : -1) : QS.active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!$('#qPop').hidden && QS.items.length) qSelect(QS.items[Math.max(QS.active, 0)].t.sku);
+        else qSendSearch();
+      } else if (e.key === 'Escape') {
+        e.stopPropagation();
+        if (!$('#qPop').hidden) qClose();
+        else if (inp.value) qClear();
+      } else if (e.key === 'Tab') {
+        qClose();
+      }
+    });
+    $('#qList').addEventListener('mousedown', e => e.preventDefault());
+    $('#qList').addEventListener('click', e => { const o = e.target.closest('.sugg'); if (o) qSelect(o.dataset.sku); });
+    $('#qClear').addEventListener('click', () => { qClear(); inp.focus(); });
+    $('.search-box').addEventListener('focusout', e => {
+      if (e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return;
+      if (inp.value) qSendSearch();
+      qClose();
+    });
+  }
+
   /* ================= Фото чаю ================= */
   // Фото з foto/foto.json за артикулом, потім за кодом серії. Тестові (?foto=demo): частина чаїв — одне фото, частина — три.
   function photosFor(t) {
@@ -570,24 +744,37 @@
       return;
     }
     if (!M.loaded) return;
-    const rows = S.rows, n = S.sel.length;
+    const rows = S.rows, n = S.sel.length, fr = foundRow();
     title.textContent = `Чаї в наявності · ${rows.length}`;
+    let pre = '';
+    if (S.gone) pre += '<p class="found-gone">Цей чай зараз закінчився</p>';
+    if (fr) {
+      pre += '<div class="found"><div class="found-head"><h3 class="group-title">Знайдено пошуком</h3>' +
+        '<button type="button" class="linkbtn found-hide" data-act="found-hide">Сховати</button></div>' +
+        '<p class="found-note">Поза твоїм вибором на колесі</p>' + cardHTML(fr) + '</div>';
+    }
     if (!rows.length) {
-      box.innerHTML = '<div class="empty"><span class="glyph" aria-hidden="true">静</span><p>Тут поки тихо. Прибери один із фільтрів</p><button type="button" class="btn btn-outline" data-act="reset">Скинути все</button></div>';
+      box.innerHTML = pre + '<div class="empty"><span class="glyph" aria-hidden="true">静</span><p>Тут поки тихо. Прибери один із фільтрів</p><button type="button" class="btn btn-outline" data-act="reset">Скинути все</button></div>';
       return;
     }
     if (n > 1) {
       const full = rows.filter(r => r.m === n), part = rows.filter(r => r.m < n);
-      box.innerHTML = (full.length ? '<h3 class="group-title">Збіглися всі смаки</h3>' + full.map(cardHTML).join('') : '') +
+      box.innerHTML = pre + (full.length ? '<h3 class="group-title">Збіглися всі смаки</h3>' + full.map(cardHTML).join('') : '') +
         (part.length ? '<h3 class="group-title">Збіглися частково</h3>' + part.map(cardHTML).join('') : '');
     } else {
-      box.innerHTML = rows.map(cardHTML).join('');
+      box.innerHTML = pre + rows.map(cardHTML).join('');
     }
+  }
+  // Чай, вибраний пошуком, але схований фільтрами колеса: показуємо окремим блоком над списком
+  function foundRow() {
+    if (!S.found || S.rows.some(r => r.t.sku === S.found)) return null;
+    const t = M.teas.find(x => x.sku === S.found);
+    return t ? { t, m: 0 } : null;
   }
 
   function rerenderCard(sku) {
     const el = $(`#results .tea[data-sku="${CSS.escape(sku)}"]`);
-    const r = S.rows.find(x => x.t.sku === sku);
+    const r = S.rows.find(x => x.t.sku === sku) || (sku === S.found ? foundRow() : null);
     if (!el || !r) return null;
     el.insertAdjacentHTML('afterend', cardHTML(r));
     const fresh = el.nextElementSibling;
@@ -687,7 +874,8 @@
     const p = pool();
     S.counts = countMap(p);
     S.rows = M.loaded ? computeRows(p) : [];
-    if (S.open && !S.rows.some(r => r.t.sku === S.open)) S.open = null;
+    if (S.found && !M.teas.some(t => t.sku === S.found)) S.found = null;
+    if (S.open && S.open !== S.found && !S.rows.some(r => r.t.sku === S.open)) S.open = null;
     $$('.state').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stan === S.stan)));
     $$('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
     buildTypes();
@@ -886,6 +1074,7 @@
       if (a === 'close-panel') { const k = S.panel; openPanel(k); const g = $(`#wheel .seg.sec[data-key="${k}"]`); if (g) g.focus({ preventScroll: true }); return; }
       if (a === 'toggle') { toggleCard(act.closest('.tea').dataset.sku); return; }
       if (a === 'order') { onOrder(act); return; }
+      if (a === 'found-hide') { qClear(); $('#resultsTitle').focus({ preventScroll: true }); return; }
       if (a === 'foto-open') { viewerOpen(act.closest('[data-gallery]').dataset.gallery, act); return; }
       if (a === 'foto-pick') { pickFoto(act); return; }
       if (a === 'viewer-close') { viewerClose(); return; }
@@ -1007,6 +1196,7 @@
     S.types = Array.from(new Set(toList(q.get('vyd'))));
     S.gaba = q.get('gaba') === '1';
     S.fotoDemo = q.get('foto') === 'demo';
+    S.chaiURL = (q.get('chai') || '').trim() || null;
     const keys = toList(q.get('smaky')).filter(k => isSector(k) || M.cards.has(k));
     keys.forEach(k => {
       let v = k;
@@ -1023,6 +1213,7 @@
     if (S.gaba) parts.push('gaba=1');
     if (S.mode === 'expert') parts.push('rezhym=znavtsi');
     if (S.sel.length) parts.push('smaky=' + S.sel.join(','));
+    if (S.found) parts.push('chai=' + encodeURIComponent(S.found));
     if (S.fotoDemo) parts.push('foto=demo');
     const qs = parts.length ? '?' + parts.join('&') : '';
     try {
@@ -1090,9 +1281,11 @@
       setupModel(inlineJSON('wheel-cards') || await getJSON(CONFIG.cardsUrl));
     } catch (e) {
       M.failed = true;
+      $('#q').disabled = true;
       renderResults();
       return;
     }
+    setupSearch();
     readURL();
     buildHints();
     update({ list: false, rebuild: true });
@@ -1117,8 +1310,18 @@
       M.loaded = true;
     } catch (e) {
       M.failed = true;
+      $('#q').disabled = true;
+      qClose();
+    }
+    if (M.loaded && S.chaiURL) {
+      const t = M.teas.find(x => x.sku.toLowerCase() === S.chaiURL.toLowerCase());
+      if (t) { S.found = t.sku; S.open = t.sku; $('#q').value = t.display; $('#qClear').hidden = false; }
+      else S.gone = S.chaiURL;
     }
     update();
+    if (S.found) showFound(S.found, false);
+    else if (S.gone) { const g = $('#results .found-gone'); if (g) g.scrollIntoView({ block: 'center' }); }
+    if (M.loaded && !$('#qPop').hidden) qRender();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

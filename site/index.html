@@ -25,6 +25,19 @@
 </header>
 
 <main class="wrap">
+  <section class="search" aria-label="Пошук чаю за назвою">
+    <label class="label" for="q">Знайти чай</label>
+    <div class="search-box">
+      <input class="search-input" id="q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qList" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Назва, наприклад Пурпурове">
+      <button class="search-clear" id="qClear" type="button" aria-label="Очистити пошук" hidden>×</button>
+      <div class="search-pop" id="qPop" hidden>
+        <ul class="search-list" id="qList" role="listbox" aria-label="Чаї"></ul>
+        <p class="search-msg" id="qMsg" hidden></p>
+      </div>
+    </div>
+    <p class="sr" id="qStatus" aria-live="polite"></p>
+  </section>
+
   <section class="states" aria-labelledby="statesLabel">
     <p class="label" id="statesLabel">Обери стан:</p>
     <div class="state-grid">
