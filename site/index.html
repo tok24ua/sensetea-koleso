@@ -87,6 +87,18 @@
 </footer>
 
 <button class="sticky-show" id="stickyShow" type="button" hidden>Показати чаї</button>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" hidden>
+  <div class="viewer-bar">
+    <p class="viewer-title" id="viewerTitle"></p>
+    <p class="viewer-count" id="viewerCount"></p>
+    <button class="btn btn-outline" type="button" data-act="viewer-close">Закрити</button>
+  </div>
+  <div class="viewer-stage"><img id="viewerImg" alt=""></div>
+  <div class="viewer-nav" id="viewerNav">
+    <button class="btn btn-outline" type="button" data-act="viewer-prev">Попереднє</button>
+    <button class="btn btn-outline" type="button" data-act="viewer-next">Наступне</button>
+  </div>
+</div>
 <div class="tip" id="tip" hidden></div>
 <div class="sr" id="announce" aria-live="polite"></div>
 <div id="hints" hidden></div>

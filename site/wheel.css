@@ -207,6 +207,35 @@ img { max-width: 100%; }
 .empty .glyph { display: block; margin-bottom: 8px; font: 400 64px/1 var(--brush); color: var(--dianhong); }
 .empty p { margin: 0 0 16px; color: var(--t82); }
 
+/* ---- Фото чаю (mobile first). Головне фото — у рамці 4 : 3 у рідних пропорціях, без обрізання; мініатюри — квадрати ---- */
+.tea.has-foto:not(.open) { display: grid; grid-template-columns: minmax(0, 1fr) 72px; column-gap: 12px; align-items: start; }
+.tea.has-foto:not(.open) > * { grid-column: 1; }
+.tea.has-foto:not(.open) > .gaba { justify-self: start; }
+.tea.has-foto:not(.open) > .tea-thumb { grid-column: 2; grid-row: 1 / span 3; }
+.tea.has-foto:not(.open) > .notes, .tea.has-foto:not(.open) > .match, .tea.has-foto:not(.open) > .buy { grid-column: 1 / -1; }
+.tea-thumb { display: block; width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; background: var(--atlas); box-shadow: var(--depth-1); }
+.gallery { max-width: 520px; margin: 0 0 18px; }
+.g-main { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--atlas); overflow: hidden; cursor: zoom-in; box-shadow: var(--depth-1); touch-action: manipulation; }
+.g-main img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.g-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.g-thumb { flex: none; width: 56px; height: 56px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--atlas); overflow: hidden; cursor: pointer; box-shadow: var(--depth-1); touch-action: manipulation; transition: box-shadow .16s cubic-bezier(.23, 1, .32, 1); }
+.g-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (hover: hover) { .g-thumb:hover { box-shadow: var(--depth-1-hover); } }
+.g-thumb[aria-pressed="true"] { border-color: var(--dianhong); box-shadow: 0 0 0 2px var(--dianhong), var(--depth-1); }
+
+/* Перегляд на весь екран: тло moloko, без чорного */
+html.locked { overflow: hidden; }
+.viewer { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--moloko); animation: viewer-in .18s cubic-bezier(.23, 1, .32, 1); }
+.viewer[hidden], .viewer-nav[hidden] { display: none; }
+@keyframes viewer-in { from { opacity: 0; } }
+.viewer-bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: var(--depth-1); }
+.viewer-title { flex: 1; min-width: 0; margin: 0; font: 700 19px/24px var(--display); overflow-wrap: anywhere; }
+.viewer-count { flex: none; margin: 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.viewer-stage { flex: 1; min-height: 0; padding: 12px; }
+.viewer-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.viewer-nav { display: flex; justify-content: center; gap: 12px; padding: 0 16px 16px; }
+.viewer-nav .btn { flex: 1; max-width: 220px; }
+
 /* ---- Підвал ---- */
 .foot { max-width: 1400px; margin: 48px auto 0; padding: 0 var(--pad) 104px; }
 .foot-card { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px; background: linear-gradient(180deg, #ecdcc2, var(--svitlyi) 55%, #e2cfb2); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
@@ -252,6 +281,10 @@ img { max-width: 100%; }
   .results-col > .results-title:first-child, .chosen[hidden] + .results-title { margin-top: 0; }
   .tea { padding: 20px; }
   .tea-name { font-size: 26px; line-height: 30px; }
+  .tea.has-foto:not(.open) { grid-template-columns: minmax(0, 1fr) 96px; }
+  .tea-thumb { width: 96px; height: 96px; }
+  .g-thumb { width: 64px; height: 64px; }
+  .viewer-stage { padding: 24px; }
   .sticky-show { display: none !important; }
 }
 @media (min-width: 1200px) { .cols { gap: 48px; } }
