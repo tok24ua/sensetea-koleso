@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Маска відтиску для монети-печатки: зерно туші й ледь нерівний край. Біле — фарба, прозоре — папір. -->
+  <filter id="edge" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="5" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="9"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -4 3.55"/>
+  </filter>
+  <mask id="m"><circle cx="50" cy="50" r="49" fill="#fff" filter="url(#edge)"/></mask>
+  <rect width="100" height="100" fill="#fff" filter="url(#grain)" mask="url(#m)"/>
+</svg>
