@@ -460,7 +460,7 @@
   const askTeas = key => (M.loaded ? pool().filter(t => t.sectors.has(key)) : []);
   function askTipHTML(t) {
     const p0 = t.packs[0];
-    return `<button class="ask-tip" type="button" data-ask="tip" data-sku="${esc(t.sku)}">Спробуй: <b>${esc(t.display)}</b>` +
+    return `<button class="ask-tip" type="button" data-ask="tip" data-sku="${esc(t.sku)}"><span class="tip-l">Спробуй:</span> <b>${esc(t.display)}</b>` +
       (p0 ? ` <span class="pr">· від ${p0.price} грн за ${p0.grams} г</span>` : '') + '</button>';
   }
   function askHTML(s, qi, tea) {
@@ -502,7 +502,10 @@
   // Висота вмісту — за найдовшим питанням і найдовшою назвою чаю для цієї ширини
   function askSize() {
     clearTimeout(ASK.sizeT);
-    ASK.sizeT = setTimeout(() => {
+    ASK.sizeT = setTimeout(() => { askMeasure(); fitCol(); }, 80);
+  }
+  function askMeasure() {
+    {
       const card = $('#ask'), m = $('#askMeasure'), secs = W.secs || [];
       if (!card || !m || card.hidden || !secs.length) return;
       const mi = m.firstElementChild;
@@ -515,7 +518,31 @@
       }));
       mi.innerHTML = '';
       $('#askIn').style.minHeight = Math.ceil(h) + 'px';
-    }, 80);
+    }
+  }
+  // На комп'ютері колесо — до середини екрана, але цілим у висоту вікна: колонка не ширша за 100vh мінус усе, що над
+  // колесом (заголовок, режими, картка з питанням, позначка). Це число міряємо по факту й пишемо в --wheel-over (wheel.css).
+  // Шукаємо згори вниз: спершу найширша колонка (до середини екрана), далі звужуємо, доки колесо не влізе. Над колесом
+  // при вужчій колонці може стати більше рядків (перенесення), тому кілька кроків; кожен крок — синхронний замір.
+  let fitBusy = false;
+  function fitCol() {
+    const cols = $('.cols'), col = $('.wheel-col'), box = $('#wheelBox');
+    if (!cols || !col || !box || fitBusy) return;
+    if (window.innerWidth < 960) { cols.style.removeProperty('--wheel-over'); return; }
+    fitBusy = true;
+    const prev = cols.style.getPropertyValue('--wheel-over');
+    let over = 0;
+    for (let k = 0; k < 6; k++) {
+      cols.style.setProperty('--wheel-over', over + 'px');
+      askMeasure();
+      const next = Math.round(box.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop) + 16;
+      if (Math.abs(next - over) < 2) break;
+      over = Math.max(over, next);
+    }
+    cols.style.setProperty('--wheel-over', over + 'px');
+    askMeasure();
+    fitBusy = false;
+    if (prev !== over + 'px') requestAnimationFrame(() => buildWheel()); // колесо малюється під новий розмір
   }
   // Повернути колесо так, щоб сектор став під позначку (завжди вперед, за ходом обертання)
   function askTurn(s, ms) {
@@ -625,13 +652,15 @@
   function setSpin(v) {
     if (!(v in SPEEDS)) return;
     SP.speed = v; SP.hold = 0;
-    try { localStorage.setItem(SPIN_KEY, v); } catch (e) { /* приватний режим */ }
+    try { sessionStorage.setItem(SPIN_KEY, v); } catch (e) { /* приватний режим */ }
     spinPaint(); spinKick();
     track('wheel_speed', { speed: v });
   }
   function spinSetup() {
     let saved = null;
-    try { saved = localStorage.getItem(SPIN_KEY); } catch (e) { /* приватний режим */ }
+    // Вибір швидкості пам'ятаємо лише до кінця відвідування: кожен новий захід колесо знову крутиться повільно.
+    // Старий збережений вибір (раніше лежав у localStorage) прибираємо, щоб «Стоп» не лишався назавжди.
+    try { localStorage.removeItem(SPIN_KEY); saved = sessionStorage.getItem(SPIN_KEY); } catch (e) { /* приватний режим */ }
     SP.speed = saved in SPEEDS ? saved : (reduceMotion.matches ? 'stop' : 'slow');
     spinPaint();
     const box = $('#wheelBox');
