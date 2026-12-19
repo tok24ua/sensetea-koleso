@@ -2230,10 +2230,11 @@
   }
   let regionsAll = null;
   const allRegions = () => (regionsAll === null && M.loaded ? (regionsAll = M.teas.every(t => originOf(t).region)) : !!regionsAll);
-  // «Xiaguan – з 1941 року»: рік заснування через коротке тире, не в дужках (Юрій 19.12, 15:51). Тире тримається
-  // за назву нерозривним пробілом, а рік — за тире: рядок не почнеться з «– з 1941 року».
+  // «Xiaguan · з 1941 року»: рік заснування через крапку посередині рядка, як і інші роздільники на сторінці (Юрій 19.12,
+  // 15:57: «через крапочку — так буде красиво»; раніше були дужки, потім коротке тире). Крапка тримається за назву
+  // нерозривним пробілом, а рік — за крапку: рядок не почнеться з «· з 1941 року».
   function factoryHTML(name, year) {
-    return year ? `${esc(name)}<span class="fy">\u00a0– з\u00a0${year}\u00a0року</span>` : esc(name);
+    return year ? `${esc(name)}<span class="fy">\u00a0·\u00a0з\u00a0${year}\u00a0року</span>` : esc(name);
   }
   function originHTML(t) {
     const o = originOf(t), rows = [];
