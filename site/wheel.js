@@ -36,7 +36,11 @@
     // Походження чаю для розгорнутої картки (Юрій 19.12): ієрогліфи, фабрика, регіон — знімок «Довідника»; поля з таблиці мають перевагу
     originUrl: 'pokhodzhennia.json',
     // Залишок до стількох грамів включно — «Останні порції» і в згорнутій картці (Юрій 19.12)
-    lowStockGrams: 100
+    lowStockGrams: 100,
+    // «Платівка»: темп пісні для пульсу кільця довкола монети (Юрій 19.12). Bandcamp не дає ні темпу, ні знати, що грає,
+    // тож це наближення: близько 76 ударів за хвилину; «Changing Light» триває 4:46 — стільки головка йде по платівці.
+    plBpm: 76,
+    plTrackSec: 286
   };
 
   /* ================= Дрібниці ================= */
@@ -567,6 +571,78 @@
     p.hidden = !seen;
     if (seen && f.getAttribute('src') !== PL_SRC) f.setAttribute('src', PL_SRC); // той самий src — плеєр не перезавантажується
     if (vinyl && scroll) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  }
+
+  /* ================= Платівка: головка програвача й такт (Юрій 19.12) ================= */
+  // Bandcamp не каже, грає музика чи ні. Видно лише, що людина натиснула всередині плеєра: сторінка втрачає фокус, і він
+  // переходить на плеєр. Перше таке натискання — «грає», наступне — «пауза», ще одне — «грає далі» (найчастіше так і є).
+  // Після натискання фокус повертаємо сторінці (на назву плеєра), щоб побачити й наступне. Зайшли в плеєр клавішею Tab —
+  // нічого не чіпаємо. Поки грає, у «Платівці» кільце довкола монети пульсує в темпі пісні (CONFIG.plBpm) і переливається
+  // кольорами айдентики, а головка програвача лежить голкою на краю платівки й за час пісні трохи сповзає до центру.
+  // Справжньої паузи Bandcamp ззовні не дає, тож головка зупиняє пісню: плеєр перезавантажується, наступний «Play» — з початку.
+  const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0 };
+  const ARM_ON = 9, ARM_END = 15; // кут головки: голка на краю платівки → трохи ближче до центру наприкінці пісні
+  const plTrack = () => CONFIG.plTrackSec || 286;
+  const plElapsed = () => PL.done + (PL.on && !PL.paused ? (performance.now() - PL.t0) / 1000 : 0);
+  const plAngle = done => ARM_ON + (ARM_END - ARM_ON) * Math.min(1, done / plTrack());
+  function plArmTo(deg, sec, ease) {
+    const a = $('#plTone .pl-arm');
+    if (!a) return;
+    a.style.transition = sec > 0 && !reduceMotion.matches ? `transform ${sec}s ${ease || 'linear'}` : 'none';
+    a.style.setProperty('--arm-a', deg + 'deg');
+  }
+  function plPaint() {
+    const box = $('#wheelBox'), b = $('#plBtn');
+    if (box) box.classList.toggle('is-playing', PL.on && !PL.paused);
+    if (b) { const l = PL.on ? 'Зупинити музику' : 'Головка програвача: увімкни музику в плеєрі під колесом'; b.setAttribute('aria-label', l); b.title = l; }
+  }
+  function plRun() {
+    clearTimeout(PL.dropT); clearTimeout(PL.endT);
+    const left = Math.max(1, plTrack() - PL.done);
+    plArmTo(plAngle(PL.done), 0.8, 'cubic-bezier(.23, 1, .32, 1)'); // опускається на платівку
+    PL.dropT = setTimeout(() => plArmTo(ARM_END, Math.max(0, left - 0.8)), 800); // і повільно йде до кінця пісні
+    PL.endT = setTimeout(() => plStop(false), left * 1000);
+  }
+  function plStart() { PL.on = true; PL.paused = false; PL.done = 0; PL.t0 = performance.now(); plRun(); plPaint(); }
+  function plPause() {
+    PL.done = plElapsed(); PL.paused = true;
+    clearTimeout(PL.dropT); clearTimeout(PL.endT);
+    plArmTo(plAngle(PL.done), 0.3, 'ease-out');
+    plPaint();
+  }
+  function plResume() { PL.paused = false; PL.t0 = performance.now(); plRun(); plPaint(); }
+  function plStop(reload) {
+    clearTimeout(PL.dropT); clearTimeout(PL.endT);
+    PL.on = false; PL.paused = false; PL.done = 0;
+    plArmTo(0, 0.8, 'cubic-bezier(.23, 1, .32, 1)');
+    plPaint();
+    if (reload) {
+      const f = $('#plFrame');
+      if (f && f.getAttribute('src') === PL_SRC) { f.setAttribute('src', 'about:blank'); setTimeout(() => f.setAttribute('src', PL_SRC), 60); }
+    }
+  }
+  function plToggle() { if (!PL.on) plStart(); else if (PL.paused) plResume(); else plPause(); }
+  function plArmTap() {
+    if (PL.on) { plStop(true); snack('Музику зупинено. Увімкнути знову — кнопкою в плеєрі під колесом'); sayNow('Музику зупинено'); return; }
+    const p = $('#player');
+    if (p && !p.hidden) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    snack('Увімкни музику кнопкою в плеєрі під колесом');
+  }
+  function plSetup() {
+    const box = $('#wheelBox');
+    if (box) box.style.setProperty('--pl-beat', (60 / (CONFIG.plBpm || 76)).toFixed(3) + 's');
+    addEventListener('keydown', e => { if (e.key === 'Tab') PL.keyT = performance.now(); }, true);
+    addEventListener('blur', () => setTimeout(() => {
+      const f = $('#plFrame');
+      if (!f || document.activeElement !== f || f.getAttribute('src') !== PL_SRC) return;
+      if (performance.now() - PL.keyT < 500) return; // зайшли в плеєр клавішею Tab — це не «Play»
+      plToggle();
+      clearTimeout(PL.sinkT);
+      PL.sinkT = setTimeout(() => { if (document.activeElement === f) { const s = $('#plSink'); if (s) s.focus({ preventScroll: true }); } }, 350);
+    }, 0));
+    const b = $('#plBtn');
+    if (b) b.addEventListener('pointerdown', e => e.stopPropagation()); // основа головки — кнопка, а не ручка колеса
+    plPaint();
   }
 
   /* ================= Монета в центрі ================= */
@@ -2559,6 +2635,7 @@
     if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
     const t = e.target;
     if (t.closest('#hubFix')) { rlSpin(); return; }
+    if (t.closest('#plBtn')) { plArmTap(); return; }
     if (V.open && t.closest('#viewer') && !t.closest('button') && !(t.closest('img') && onPhoto(t, e))) { viewerClose(); return; }
     if (C.open && t.closest('#cartScrim')) { cartClose(); return; }
     const seg = t.closest('#wheel .seg[role="button"]');
@@ -2827,6 +2904,7 @@
     plShow();
     spinSetup();
     rlSetup();
+    plSetup();
     askSetup();
     cartLoad();
     cartPaint();
