@@ -606,10 +606,8 @@ html.locked { overflow: hidden; }
 @media (min-width: 960px) {
   .ask-tip { min-height: 28px; margin-top: 4px; padding: 2px 0; background: none; border: 0; border-radius: 2px; font-size: 16px; }
   .ask-tip b { color: var(--dianhong); text-decoration: underline; text-underline-offset: 3px; }
-  /* чай-підказка в один рядок: задовга назва обрізається трикрапкою, ціна лишається */
-  .ask-tip { display: flex; align-items: baseline; gap: .3em; white-space: nowrap; }
-  .ask-tip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .ask-tip .pr { flex: none; }
+  /* «Рекомендуємо: назва» — назва не обрізається: задовга переходить на другий рядок, ціна не розривається
+     (Юрій 19.12: «Рекомендуємо» замість «Спробуй»; з довшим словом трикрапка різала б кожну третю назву) */
 }
 /* Комп'ютер: «Покрути мене» і перемикач режимів — в одному ряду, якщо влазять (інакше перемикач переходить нижче),
    щоб колесу лишилось більше висоти */
