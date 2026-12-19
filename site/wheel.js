@@ -2001,11 +2001,15 @@
     if (tr && normCy(t.name).includes(normCy(tr))) tr = null; // назва чаю вже і є цією транскрипцією
     return { hanzi, factory, region, tr };
   }
+  let regionsAll = null;
+  const allRegions = () => (regionsAll === null && M.loaded ? (regionsAll = M.teas.every(t => originOf(t).region)) : !!regionsAll);
   function originHTML(t) {
     const o = originOf(t), rows = [];
     if (o.tr || o.hanzi) rows.push(['Китайська назва', [o.tr ? esc(o.tr) : '', o.hanzi ? `<span class="hz" lang="zh">${esc(o.hanzi)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>')]);
     if (o.factory) rows.push(/^farm/i.test(o.factory) ? ['Виробництво', 'фермерське'] : ['Фабрика', esc(o.factory)]);
-    if (o.region) rows.push(['Регіон', esc(o.region)]);
+    // Регіон — лише коли він є в усіх чаїв на сайті (Юрій 19.12: «поки не вказуємо, якщо в нас нема всіх регіонів»).
+    // Щойно Олег заповнить регіони для всіх, рядок з'явиться сам.
+    if (o.region && allRegions()) rows.push(['Регіон', esc(o.region)]);
     return rows.length ? `<dl class="origin">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
   }
 
