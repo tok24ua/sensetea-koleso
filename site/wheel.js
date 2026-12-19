@@ -1010,6 +1010,7 @@
   const SPEEDS = { stop: 0, slow: 360 / 110 * 1.2, fast: 360 / 45 * 1.2 }; // на 20 % швидше за початкові (Юрій 18.12): оберт ≈ 92 с і ≈ 38 с
   const FLIP = 16; // на скільки градусів підпис має відійти за вертикаль, щоб перевернутись (сектор під позначкою — ±15°)
   const SP = { speed: 'fast', phi: 0, w: 0, tw: 0, pw: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
+  window.__kolesoSP = SP; // листя (lystia.js) бере кут колеса: швидке крутіння розгойдує листя довкола
   function spinApply(force) {
     const svg = $('#wheel'), rot = $('#wheelRot');
     if (!svg || !rot) return;
