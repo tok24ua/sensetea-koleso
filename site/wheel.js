@@ -572,7 +572,8 @@
   // З тієї самої секунди не вийде: такого параметра вбудований плеєр не має. Пауза кнопкою в самому плеєрі — з тієї ж секунди.
   const PL_TRACKS = [[2532741141, 286, 'Changing Light'], [4075032772, 339, 'The Web'], [3915613910, 160, 'Ligurian Dream'], [1419358662, 199, 'A Return From Ashes'],
     [1916996510, 305, 'Shades of Silver'], [3447370072, 225, 'Violet Vanished'], [1145257101, 301, 'Outlines'], [2215757454, 253, 'West Wind']];
-  const plSrcAt = i => PL_BASE + (i > 0 ? `track=${PL_TRACKS[i][0]}/` : '') + PL_OPTS;
+  // Номер пісні — завжди, і для першої: без track= Bandcamp ставить виділену пісню альбому, «The Web» (друга), а не «Changing Light»
+  const plSrcAt = i => PL_BASE + `track=${PL_TRACKS[i][0]}/` + PL_OPTS;
   const isPlSrc = src => typeof src === 'string' && src.indexOf(PL_BASE) === 0;
   // Плеєр з'являється, коли вибирають «Вініл», і до перезавантаження сторінки не зникає в жодному стилі, щоб музика
   // не переривалась. Після перезавантаження — лише на «Вінілі»: в інших стилях його немає, доки знову не виберуть «Вініл»
@@ -597,7 +598,7 @@
   // нічого не чіпаємо. Поки грає, у «Платівці» кільце довкола монети пульсує в темпі пісні (CONFIG.plBpm) і переливається
   // кольорами айдентики, а головка програвача лежить голкою на краю платівки й за час пісні трохи сповзає до центру.
   // Справжньої паузи Bandcamp ззовні не дає, тож головка зупиняє пісню: плеєр перезавантажується, наступний «Play» — з початку.
-  const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0, idx: 0, base: 0 }; // idx — з якої пісні стоїть плеєр, base — її початок у секундах від початку альбому
+  const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0, idx: 0, base: 0, touched: false }; // touched — у плеєрі вже натискали; idx — з якої пісні стоїть плеєр, base — її початок у секундах від початку альбому
   const ARM_ON = 22, ARM_END = 30; // кут головки: голка на платівці трохи всередині від краю (Юрій 19.12, 16:38: «дуже на краєчку») → ближче до центру наприкінці альбому
   const plTrack = () => CONFIG.plPlaySec || 2068;
   const plElapsed = () => PL.done + (PL.on && !PL.paused ? (performance.now() - PL.t0) / 1000 : 0);
@@ -649,7 +650,8 @@
     clearTimeout(PL.dropT); clearTimeout(PL.endT);
     // Зупинили головкою — запам'ятовуємо пісню, що грала, і ставимо плеєр на неї; альбом скінчився сам — знову з першої
     let i = 0;
-    if (reload) for (let t = plElapsed(), c = 0; i < PL_TRACKS.length - 1 && t >= c + PL_TRACKS[i][1]; i++) c += PL_TRACKS[i][1];
+    if (reload && PL.on) for (let t = plElapsed(), c = 0; i < PL_TRACKS.length - 1 && t >= c + PL_TRACKS[i][1]; i++) c += PL_TRACKS[i][1];
+    else if (reload) i = PL.idx; // головку торкнулись у спокої — пісня, з якої продовжувати, не губиться
     PL.idx = i; PL.base = PL_TRACKS.slice(0, i).reduce((a, x) => a + x[1], 0);
     PL.on = false; PL.paused = false; PL.done = 0;
     plArmTo(0, 0.8, 'cubic-bezier(.23, 1, .32, 1)');
@@ -658,9 +660,12 @@
     const f = $('#plFrame'), cur = f && f.getAttribute('src'), want = plSrcAt(PL.idx);
     if (f && isPlSrc(cur) && (reload || cur !== want)) { f.setAttribute('src', 'about:blank'); setTimeout(() => f.setAttribute('src', want), 60); }
   }
-  function plToggle() { if (!PL.on) plStart(); else if (PL.paused) plResume(); else plPause(); }
+  function plToggle() { PL.touched = true; if (!PL.on) plStart(); else if (PL.paused) plResume(); else plPause(); }
   function plArmTap() {
     if (PL.on) { plStop(true); snack(`Музику зупинено. Кнопка в плеєрі продовжить з пісні «${PL_TRACKS[PL.idx][2]}»`); sayNow('Музику зупинено'); return; }
+    // Головка в спокої, а плеєр уже вмикали: перезапускаємо його, щоб напевно не грав (Юрій 19.12, 18:40: «плеєр грає,
+    // хоча головка не стоїть на лінії»). Що натиснули в самому плеєрі, сайт бачить не завжди, тож дотик до головки — певний стоп.
+    if (PL.touched) plStop(true);
     const p = $('#player');
     if (p && !p.hidden) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
     snack('Увімкни музику кнопкою в плеєрі під колесом');
@@ -673,9 +678,17 @@
       const f = $('#plFrame');
       if (!f || document.activeElement !== f || !isPlSrc(f.getAttribute('src'))) return;
       if (performance.now() - PL.keyT < 500) return; // зайшли в плеєр клавішею Tab — це не «Play»
+      if (!document.hasFocus()) return; // «buy», «share» чи назва в плеєрі відкрили нову вкладку — це не «Play» і не пауза
       plToggle();
       clearTimeout(PL.sinkT);
-      PL.sinkT = setTimeout(() => { if (document.activeElement === f) { const s = $('#plSink'); if (s) s.focus({ preventScroll: true }); } }, 350);
+      // Фокус повертаємо зі сторінки плеєра, інакше наступне натискання в ньому сайт не помітить. Заголовок #plSink
+      // у плаваючому плеєрі схований лише з очей (wheel.css), тож фокус на нього стає; про всяк випадок — blur() плеєра.
+      PL.sinkT = setTimeout(() => {
+        if (document.activeElement !== f) return;
+        const s = $('#plSink');
+        if (s) s.focus({ preventScroll: true });
+        if (document.activeElement === f) f.blur();
+      }, 350);
     }, 0));
     const b = $('#plBtn');
     if (b) b.addEventListener('pointerdown', e => e.stopPropagation()); // основа головки — кнопка, а не ручка колеса
@@ -911,7 +924,7 @@
   // довго гальмує і зупиняється на випадковому смаку під позначкою вгорі. Цей смак стає вибором (попередні смаки
   // знімаються, стан і вид чаю лишаються), список показує його чаї, читач екрана чує «Випало: …». У режимі
   // «Для знавців» рулетка обирає ноту із зовнішнього кільця. Обирає лише те, для чого є чай з урахуванням стану й виду.
-  // Поки кнопку не натискали, вона раз на 4 с сама легенько «натискається» (CSS .is-poking); після першого
+  // Поки кнопку не натискали, вона тричі, раз на 4 с, сама легенько «натискається» (CSS .is-poking; на «Вінілі» — ні); після першого
   // натискання — до кінця відвідування ні (sessionStorage). Дотик до колеса під час рулетки зупиняє її без вибору.
   // При prefers-reduced-motion колесо одразу стає на випадковий смак, без розкручування.
   const RL_KEY = 'sensetea-ruletka';
