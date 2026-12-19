@@ -157,6 +157,8 @@ img { max-width: 100%; }
 .wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #120c0a, 0 0 0 5px #2a1f1b, 0 3px 6px 5px rgba(43, 29, 22, .2), var(--hub-lift); }
 .wheel-box[data-styl="plativka"] .rim-hl { stroke-opacity: .22; }
 .hub-coin { will-change: transform; }
+/* «Платівка»: отвір у центрі, як у справжній платівки (Юрій 19.12). Крізь отвір видно папір сторінки; тінь усередині — глибина. */
+.wheel-box[data-styl="plativka"] .hub-fix::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8%; min-width: 8px; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: var(--moloko); box-shadow: inset 0 1px 2px rgba(116, 52, 32, .7), 0 0 0 1px rgba(116, 52, 32, .45); pointer-events: none; }
 .wheel-box[data-styl="obiem"] .seg .fill { stroke-width: 2.5; }
 /* Перемикач стилю: чотири кнопки; на телефоні — два ряди по дві */
 #stylCtl { grid-template-columns: repeat(4, minmax(0, 1fr)); }

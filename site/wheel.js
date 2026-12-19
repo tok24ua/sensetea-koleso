@@ -567,6 +567,7 @@
 
   /* ================= Монета в центрі ================= */
   // Олег і Юрій 18.12: монета крутиться назустріч колесу з тією самою швидкістю, а коли колесо стоїть — плавно стає рівно.
+  // Юрій 19.12: на «Платівці» монета — наліпка платівки: крутиться в той самий бік, що й платівка, і зупиняється разом із нею.
   // Кружок-папір не крутиться (він круглий), повертається лише картинка монети.
   const CO = { a: 0, last: null, t: 0, prev: 0, raf: 0, el: null };
   function coinDraw() {
@@ -578,7 +579,7 @@
     const d = ((phi - CO.last + 540) % 360) - 180;
     CO.last = phi;
     if (Math.abs(d) < 1e-4) return;
-    CO.a = (CO.a - d) % 360; CO.t = performance.now();
+    CO.a = (CO.a + (STYLES[STYL].vinyl ? d : -d)) % 360; CO.t = performance.now();
     coinDraw();
     if (!CO.raf) { CO.prev = CO.t; CO.raf = requestAnimationFrame(coinFrame); }
   }
@@ -586,6 +587,7 @@
     CO.raf = 0;
     const dt = Math.min(0.1, Math.max(0, (t - CO.prev) / 1000)); CO.prev = t;
     if (t - CO.t > 140) { // колесо стоїть — монета плавно стає рівно, найкоротшим шляхом
+      if (STYLES[STYL].vinyl) return; // на «Платівці» наліпка стоїть там, де зупинилась платівка
       const goal = Math.round(CO.a / 360) * 360;
       if (reduceMotion.matches || Math.abs(goal - CO.a) < 0.05) { CO.a = 0; coinDraw(); return; }
       CO.a += (goal - CO.a) * (1 - Math.exp(-dt * 5));
@@ -978,10 +980,12 @@
     stylPaint();
     plShow(true);
     buildWheel();
+    // Зі «Платівки» на інший стиль: монета, що стояла криво разом із платівкою, плавно стає рівно
+    if (!STYLES[k].vinyl && Math.abs(CO.a % 360) > 0.05) { CO.t = 0; if (!CO.raf) { CO.prev = performance.now(); CO.raf = requestAnimationFrame(coinFrame); } }
   }
   function spinSetup() {
     let saved = null;
-    // Вибір швидкості пам'ятаємо лише до кінця відвідування: кожен новий захід колесо знову крутиться повільно.
+    // Вибір швидкості пам'ятаємо лише до кінця відвідування: кожен новий захід колесо знову крутиться швидко.
     // Старий збережений вибір (раніше лежав у localStorage) прибираємо, щоб «Стоп» не лишався назавжди.
     try { localStorage.removeItem(SPIN_KEY); saved = sessionStorage.getItem(SPIN_KEY); } catch (e) { /* приватний режим */ }
     SP.speed = saved in SPEEDS ? saved : (reduceMotion.matches ? 'stop' : 'fast');
