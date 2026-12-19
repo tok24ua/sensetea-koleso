@@ -956,7 +956,7 @@
     // Плавний перехід: колесо, що крутилось, не перескакує на нову швидкість, а сповільнюється (чи розганяється) за ≈ 1 с —
     // так видно, що натискання змінило саме швидкість. При зменшеному русі — одразу.
     const was = SPEEDS[SP.speed] || 0;
-    if (SP.vel === null && was && !reduceMotion.matches && !SP.drag && !ASK.tween && !RL.on && performance.now() > SP.hold) SP.vel = was;
+    if (SP.vel === null && was && !reduceMotion.matches && !(SP.drag && SP.drag.moved) && !ASK.tween && !RL.on && performance.now() > SP.hold) SP.vel = was;
     SP.speed = v; SP.hold = 0;
     try { sessionStorage.setItem(SPIN_KEY, v); } catch (e) { /* приватний режим */ }
     spinPaint(); spinKick();
@@ -993,7 +993,13 @@
     const box = $('#wheelBox');
     const ang = e => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
     const norm = d => ((d + 540) % 360) - 180;
-    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') SP.hover = true; });
+    // Колесо стоїть, лише поки миша над самим колом (Юрій 19.12): кути довкола кола — і листя в них — не зупиняють обертання
+    const overWheel = e => {
+      const r = box.getBoundingClientRect(), g = W.geo, k = g && W.size ? (g.R + 6) / W.size : 0.48;
+      return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) <= r.width * k;
+    };
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') SP.hover = overWheel(e); });
+    box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') SP.hover = overWheel(e); });
     box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') SP.hover = false; });
     box.addEventListener('pointerdown', e => {
       if (e.button > 0 || (e.target.closest && e.target.closest('#hubFix'))) return; // монета — кнопка рулетки, не ручка колеса
