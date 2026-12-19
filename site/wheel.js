@@ -1213,7 +1213,9 @@
   /* ================= Кошик ================= */
   // Позиція = артикул + фасування. Зберігається в браузері 30 днів; ціни й наявність звіряються з таблицею під час кожного відкриття сторінки.
   const CART_KEY = 'sensetea-koshyk-v1', CART_DAYS = 30, CART_MAX = 99;
-  const C = { items: [], open: false, back: null, undo: null, undoT: 0, snackFn: null, note: '', promo: '' };
+  const C = { items: [], open: false, back: null, undo: null, undoT: 0, snackFn: null, note: '', promo: '', more: false,
+    dl: { city: '', branch: '', first: '', last: '', phone: '' } }; // доставка Новою поштою (Юрій 19.12)
+  const DL_KEYS = ['city', 'branch', 'first', 'last', 'phone'], DL_MAX = { city: 80, branch: 20, first: 60, last: 60, phone: 20 };
   const NOTE_MAX = 500, PROMO_MAX = 30;
   const lineKey = it => `${it.sku}|${it.grams}`;
   const lineLabel = it => `${it.name}, ${packLabel(it)}`;
@@ -1226,7 +1228,7 @@
   function cartSave() {
     try {
       if (!C.items.length) { localStorage.removeItem(CART_KEY); return; }
-      localStorage.setItem(CART_KEY, JSON.stringify({ v: 1, saved: Date.now(), note: C.note, promo: C.promo,
+      localStorage.setItem(CART_KEY, JSON.stringify({ v: 1, saved: Date.now(), note: C.note, promo: C.promo, dl: C.dl,
         items: C.items.map(i => ({ sku: i.sku, grams: i.grams, qty: i.qty, name: i.name, price: i.price, whole: i.whole })) }));
     } catch (e) { /* без сховища кошик живе до закриття вкладки */ }
   }
@@ -1239,6 +1241,7 @@
         .map(i => ({ sku: String(i.sku), grams: Number(i.grams), qty: Math.min(CART_MAX, Math.floor(Number(i.qty))), name: String(i.name || i.sku), price: Number(i.price) || 0, whole: !!i.whole }));
       C.note = typeof d.note === 'string' ? d.note.slice(0, NOTE_MAX) : '';
       C.promo = typeof d.promo === 'string' ? d.promo.slice(0, PROMO_MAX) : '';
+      if (d.dl && typeof d.dl === 'object') DL_KEYS.forEach(k => { C.dl[k] = typeof d.dl[k] === 'string' ? d.dl[k].slice(0, DL_MAX[k]) : ''; });
     } catch (e) { C.items = []; }
   }
   function cartLive(it) {
@@ -1427,33 +1430,77 @@
     $('#cartTitle').focus({ preventScroll: true });
   }
   const promoClean = () => C.promo.trim().replace(/\s+/g, '').toUpperCase();
+  // Доставка в тексті замовлення: лише те, що людина вписала
+  function deliveryText() {
+    const D = {}; DL_KEYS.forEach(k => { D[k] = C.dl[k].trim(); });
+    const lines = [];
+    if (D.city || D.branch) lines.push('Доставка Новою поштою: ' + [D.city, D.branch ? (/^\d+$/.test(D.branch) ? `відділення або поштомат № ${D.branch}` : D.branch) : ''].filter(Boolean).join(', '));
+    const who = [D.first, D.last].filter(Boolean).join(' ');
+    if (who) lines.push(`Отримувач: ${who}`);
+    if (D.phone) lines.push(`Телефон: ${D.phone}`);
+    return lines.length ? '\n' + lines.join('\n') : '';
+  }
   function cartText() {
     const live = liveItems(), promo = promoClean(), note = C.note.trim();
     return 'Вітаю. Хочу замовити:\n' + live.map((i, k) => `${k + 1}. ${i.name}, ${i.sku}, ${packLabel(i)} × ${i.qty} — ${i.price * i.qty} грн`).join('\n') +
-      `\nРазом: ${cartTotal()} грн` + (promo ? `\nПромокод: ${promo}` : '') + (note ? `\nКоментар: ${note}` : '');
+      `\nРазом: ${cartTotal()} грн` + deliveryText() + (promo ? `\nПромокод: ${promo}` : '') + (note ? `\nКоментар: ${note}` : '');
   }
-  /* Промокод і коментар (Юрій 19.12). Обидва йдуть у текст замовлення. Промокод сайт не перевіряє: список кодів не має
-     потрапляти на публічну сторінку, знижку за кодом рахують у чаті. Поля створюються один раз і переносяться між
-     перемальовуваннями кошика, щоб не губити набраний текст і курсор. */
+  /* «Додатково» в кошику (Юрій 19.12): доставка Новою поштою, промокод, коментар. За замовчуванням згорнуто: розгортає
+     кнопка «Додатково» праворуч від «Очистити кошик». Усе вписане йде в текст замовлення й зберігається разом із кошиком.
+     Промокод сайт не перевіряє: список кодів не має потрапляти на публічну сторінку, знижку за кодом рахують у чаті.
+     Поля створюються один раз і переносяться між перемальовуваннями кошика, щоб не губити набраний текст і курсор.
+     Мікрофон для коментаря — у правому куті самого поля (знак мікрофона — виняток із правила «іконок бренд не має»). */
+  const MIC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/>' +
+    '<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  const DL_FIELDS = [
+    ['city', 'Місто чи селище', 'autocomplete="address-level2" placeholder="Наприклад, Київ"'],
+    ['branch', 'Номер відділення чи поштомату', 'inputmode="numeric" autocomplete="off" placeholder="Наприклад, 25"'],
+    ['first', 'Ім\'я отримувача', 'autocomplete="given-name"'],
+    ['last', 'Прізвище отримувача', 'autocomplete="family-name"'],
+    ['phone', 'Телефон отримувача', 'type="tel" inputmode="tel" autocomplete="tel" placeholder="+380"'],
+  ];
   const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   let cartExtraEl = null, saveT = 0, rec = null;
   function cartExtra() {
     if (cartExtraEl) return cartExtraEl;
-    const el = document.createElement('div'); el.className = 'cart-extra';
-    el.innerHTML = '<div class="cx-field"><label class="cx-l" for="cartPromo">Промокод</label>' +
+    const el = document.createElement('div'); el.className = 'cart-extra'; el.id = 'cartExtra'; el.hidden = !C.more;
+    el.innerHTML = '<fieldset class="cx-set"><legend class="cx-legend">Доставка Новою поштою</legend><div class="cx-grid">' +
+      DL_FIELDS.map(([k, label, attrs]) => `<div class="cx-field cx-${k}"><label class="cx-l" for="dl-${k}">${label}</label>` +
+        `<input class="cx-in" id="dl-${k}" data-dl="${k}" ${attrs.includes('type=') ? '' : 'type="text" '}${attrs} maxlength="${DL_MAX[k]}"></div>`).join('') +
+      '</div><p class="cx-hint" id="dlPhoneHint" hidden>Перевір номер: потрібно 10 цифр, наприклад 067 123 45 67</p></fieldset>' +
+      '<div class="cx-field"><label class="cx-l" for="cartPromo">Промокод</label>' +
       `<input class="cx-in" id="cartPromo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="${PROMO_MAX}">` +
       '<p class="cx-hint" id="cartPromoHint" hidden>Знижку за промокодом врахуємо в чаті під час оформлення</p></div>' +
-      '<div class="cx-field"><label class="cx-l" for="cartNote">Коментар <span>(не обов\'язково)</span></label>' +
-      `<textarea class="cx-in cx-note" id="cartNote" rows="3" maxlength="${NOTE_MAX}" placeholder="Наприклад, побажання до замовлення чи пакування"></textarea>` +
-      (SPEECH ? '<div class="cx-row"><button type="button" class="btn btn-outline cx-mic" data-act="cart-mic" aria-pressed="false">Надиктувати</button>' +
-        '<p class="cx-hint" id="cartMicSay" aria-live="polite" hidden></p></div>' : '') + '</div>';
+      '<div class="cx-field"><label class="cx-l" for="cartNote">Коментар <span>(не обов\'язково)</span></label><div class="cx-note-w">' +
+      `<textarea class="cx-in cx-note${SPEECH ? ' has-mic' : ''}" id="cartNote" rows="3" maxlength="${NOTE_MAX}" placeholder="Наприклад, побажання до замовлення чи пакування"></textarea>` +
+      (SPEECH ? `<button type="button" class="cx-mic" data-act="cart-mic" aria-pressed="false" aria-label="Надиктувати коментар">${MIC_ICON}</button>` : '') + '</div>' +
+      (SPEECH ? '<p class="cx-hint" id="cartMicSay" aria-live="polite" hidden></p>' : '') + '</div>';
     const promo = el.querySelector('#cartPromo'), note = el.querySelector('#cartNote');
     promo.value = C.promo; note.value = C.note;
     el.querySelector('#cartPromoHint').hidden = !promoClean();
     promo.addEventListener('input', () => { C.promo = promo.value.slice(0, PROMO_MAX); el.querySelector('#cartPromoHint').hidden = !promoClean(); cartExtraSaved(); });
     note.addEventListener('input', () => { C.note = note.value.slice(0, NOTE_MAX); cartExtraSaved(); });
+    el.querySelectorAll('[data-dl]').forEach(inp => {
+      const k = inp.dataset.dl; inp.value = C.dl[k];
+      inp.addEventListener('input', () => { C.dl[k] = inp.value.slice(0, DL_MAX[k]); if (k === 'phone') phoneHint(false); cartExtraSaved(); });
+      if (k === 'phone') inp.addEventListener('blur', () => phoneHint(true));
+    });
     cartExtraEl = el;
     return el;
+  }
+  // Телефон: лише підказка, оформлення не блокуємо. Українські номери — 10 цифр (067 …) або 12 з кодом 380.
+  function phoneHint(check) {
+    const p = $('#dlPhoneHint'); if (!p) return;
+    const n = C.dl.phone.replace(/\D/g, '').length;
+    p.hidden = !(check && n > 0 && n !== 10 && n !== 12);
+  }
+  function morePaint() {
+    if (cartExtraEl) cartExtraEl.hidden = !C.more;
+    const b = $('#cart [data-act="cart-more"]'); if (b) b.setAttribute('aria-expanded', String(C.more));
+  }
+  function cartMore() {
+    C.more = !C.more; morePaint();
+    if (C.more && cartExtraEl) cartExtraEl.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
   // Текст набирається — зберігаємо із затримкою і одразу оновлюємо посилання «Оформити» (у ньому текст замовлення)
   function cartExtraSaved() {
@@ -1463,7 +1510,7 @@
   // Надиктувати коментар: розпізнавання мови в самому браузері (Chrome, Edge, Safari). У Firefox кнопки немає —
   // там лишається мікрофон на клавіатурі телефона. Голос розпізнає служба браузера (Google чи Apple).
   function micSay(text) { const p = $('#cartMicSay'); if (!p) return; p.textContent = text || ''; p.hidden = !text; }
-  function micBtn(on) { const b = $('#cart [data-act="cart-mic"]'); if (!b) return; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Зупинити' : 'Надиктувати'; }
+  function micBtn(on) { const b = $('#cart [data-act="cart-mic"]'); if (!b) return; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Зупинити надиктовування' : 'Надиктувати коментар'); }
   function cartMic() {
     if (!SPEECH) return;
     if (rec) { rec.stop(); return; }
@@ -1491,7 +1538,7 @@
       if (done) { note.value = (base + sep + done.trim()).slice(0, NOTE_MAX); C.note = note.value; cartExtraSaved(); }
     };
     try { rec.start(); } catch (e) { rec = null; return; }
-    micBtn(true); micSay('Слухаю. Говори, а потім натисни «Зупинити»');
+    micBtn(true); micSay('Слухаю. Говори, а потім натисни мікрофон ще раз');
     track('voice_note', { place: 'cart' });
   }
   // Знак Telegram на кнопці оформлення в кошику — виняток із правила «іконок бренд не має» (рішення Юрія 18.12)
@@ -1641,8 +1688,10 @@
     }
     const act = document.activeElement, keep = cartExtraEl && cartExtraEl.contains(act) ? { el: act, a: act.selectionStart, b: act.selectionEnd } : null;
     body.innerHTML = `<ul class="ci-list">${C.items.map(cartItemHTML).join('')}</ul>` +
-      '<button type="button" class="linkbtn cart-clear" data-act="cart-clear">Очистити кошик</button><div data-slot="extra"></div>';
+      '<div class="cart-tools"><button type="button" class="linkbtn cart-clear" data-act="cart-clear">Очистити кошик</button>' +
+      `<button type="button" class="linkbtn cart-more" data-act="cart-more" aria-expanded="${C.more}" aria-controls="cartExtra">Додатково</button></div><div data-slot="extra"></div>`;
     body.querySelector('[data-slot="extra"]').replaceWith(cartExtra());
+    morePaint();
     if (keep) { keep.el.focus({ preventScroll: true }); try { keep.el.setSelectionRange(keep.a, keep.b); } catch (e) { /* не текстове поле */ } }
     const live = liveItems();
     foot.hidden = false;
@@ -2470,6 +2519,7 @@
       if (a === 'revs-all') { const sku = act.closest('.tea').dataset.sku; S.revAll = sku; const el = rerenderCard(sku); if (el) { const h = el.querySelector('.revs-h'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } return; }
       if (a === 'cart-copy') { cartCopy(act); return; }
       if (a === 'cart-mic') { cartMic(); return; }
+      if (a === 'cart-more') { cartMore(); return; }
       if (a === 'cart-clear') { cartClear(); return; }
       if (a === 'cart-undo') { cartUndo(); return; }
       if (a === 'snack') { snackAction(); return; }
