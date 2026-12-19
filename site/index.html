@@ -93,9 +93,12 @@
         <button class="spin" type="button" data-spin="slow" aria-pressed="false">Повільно</button>
         <button class="spin" type="button" data-spin="fast" aria-pressed="true">Швидко</button>
       </div>
-      <div class="player" id="player" hidden>
-        <p class="pl-title" id="plSink" tabindex="-1">Під платівку: The Ironsides — «Changing Light»</p>
-        <iframe class="pl-frame" id="plFrame" title="Плеєр Bandcamp: The Ironsides — Changing Light" src="about:blank" seamless></iframe>
+      <div class="pl-spot" id="plSpot">
+        <div class="player" id="player" hidden>
+          <p class="pl-title" id="plSink" tabindex="-1">Під платівку: The Ironsides — альбом «Changing Light»</p>
+          <button class="pl-hide" id="plHide" type="button" aria-label="Сховати плеєр (музика грає далі)">×</button>
+          <iframe class="pl-frame" id="plFrame" title="Плеєр Bandcamp: The Ironsides — альбом Changing Light" src="about:blank" seamless></iframe>
+        </div>
       </div>
       <p class="spin-lab" id="stylLab">Стиль колеса</p>
       <div class="spin-ctl" id="stylCtl" role="group" aria-labelledby="stylLab">
