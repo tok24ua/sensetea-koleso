@@ -564,17 +564,19 @@
   // щоб, поки музика грає, він міг плавати внизу екрана (plDock).
   // Без обкладинки (artwork=none): з маленькою обкладинкою й прозорим тлом Bandcamp накладав кнопку Play на назву альбому (Юрій 19.12, 17:11)
   const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/size=small/bgcol=f3ebdd/linkcol=8c3b24/artwork=none/transparent=true/';
-  // Плеєр з'являється, коли вперше вибирають «Платівку», і далі до кінця відвідування не зникає в жодному стилі,
-  // щоб музика не переривалась (Юрій 19.12). Поки «Платівку» не вибирали, Bandcamp не вантажиться зовсім.
-  const PL_KEY = 'sensetea-pleier';
+  // Плеєр з'являється, коли вибирають «Вініл», і до перезавантаження сторінки не зникає в жодному стилі, щоб музика
+  // не переривалась. Після перезавантаження — лише на «Вінілі»: в інших стилях його немає, доки знову не виберуть «Вініл»
+  // (Юрій 19.12, 17:35). Тому пам'ять — лише змінна на час цього завантаження сторінки, без sessionStorage.
+  // Поки «Вініл» не вибирали, Bandcamp не вантажиться зовсім.
+  let plSeen = false;
+  try { sessionStorage.removeItem('sensetea-pleier'); } catch (e) { /* старий ключ, більше не потрібен */ }
   function plShow(scroll) {
     const p = $('#player'), f = $('#plFrame');
     if (!p || !f) return;
     const vinyl = !!STYLES[STYL].vinyl;
-    let seen = vinyl;
-    try { if (vinyl) sessionStorage.setItem(PL_KEY, '1'); else seen = sessionStorage.getItem(PL_KEY) === '1'; } catch (e) { seen = vinyl || !p.hidden; }
-    p.hidden = !seen;
-    if (seen && f.getAttribute('src') !== PL_SRC) f.setAttribute('src', PL_SRC); // той самий src — плеєр не перезавантажується
+    if (vinyl) plSeen = true;
+    p.hidden = !plSeen;
+    if (plSeen && f.getAttribute('src') !== PL_SRC) f.setAttribute('src', PL_SRC); // той самий src — плеєр не перезавантажується
     if (vinyl && scroll) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
 
