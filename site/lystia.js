@@ -282,10 +282,17 @@
     const S = Math.round(bx.getBoundingClientRect().width); if (S < 50) return null;
     const Rw = S / 2, wrap = box('lys-kolo', S, S);
     bx.insertBefore(wrap, bx.firstChild);
-    // Листки (з прозорими полями й тінню) біля краю екрана не мають розширювати сторінку: усередині — рамка з полями
-    // до 40 px, але не далі за край екрана, і з overflow: hidden. Координати пружин лишаються в системі колеса.
-    const br = bx.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-    const mL = clamp(Math.floor(br.left), 0, 40), mR = clamp(Math.floor(vw - br.right), 0, 40), mT = 40;
+    // Листки (з прозорими полями й тінню) не мають розширювати ні сторінку, ні колонку з власною прокруткою (на комп'ютері
+    // колесо лежить у .wheel-col з overflow: auto — інакше в ній з'являється смуга гортання вбік, Юрій 19.12, 17:11).
+    // Тому листя лежить у рамці з полями до 40 px, але не далі за край екрана чи такої колонки, і з overflow: hidden.
+    // Координати пружин лишаються в системі колеса.
+    const br = bx.getBoundingClientRect();
+    let lo = 0, hi = document.documentElement.clientWidth;
+    for (let p = bx.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (!/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) continue;
+      const q = p.getBoundingClientRect(); lo = Math.max(lo, q.left + p.clientLeft); hi = Math.min(hi, q.left + p.clientLeft + p.clientWidth);
+    }
+    const mL = clamp(Math.floor(br.left - lo), 0, 40), mR = clamp(Math.floor(hi - br.right), 0, 40), mT = 40;
     const clip = document.createElement('div'); clip.className = 'lys-clip';
     clip.style.cssText = `left:${-mL}px;top:${-mT}px;width:${S + mL + mR}px;height:${S + 2 * mT}px`;
     wrap.append(clip);
@@ -318,10 +325,6 @@
       const psi = (d + (r() - 0.5) * 6) * Math.PI / 180, rb = Rw * 0.88, dEdge = Rw / Math.max(Math.abs(Math.cos(psi)), Math.abs(Math.sin(psi)));
       const Ls = Math.min(Rw * 0.36 * (rc.kind === 'small' ? 0.88 : 1), (dEdge * 0.97 - rb) / 1.05);
       add(psi, rb, psi - Math.PI / 2, Ls, teaSprig(Ls, rc, r() < 0.5, (rc.gloss ?? 1) * gk, pick(r, rc.t)), 1.9);
-      if (d === 135) { // квітка чаю — одна, ліворуч унизу: визирає з-за колеса
-        const pf = 124 * Math.PI / 180, D = Rw * 0.22, rf = Rw * 1.03;
-        items.push(leafItem(clip, mL + Rw + Math.cos(pf) * rf, mT + Rw + Math.sin(pf) * rf, (r() - 0.5) * 0.5, D * 0.1, teaFlower(D, r() * 6.28), 1.2, 0.3, 0.5));
-      }
     }
     for (const it of items) { it.cx -= mL; it.cy -= mT; } // центри для вітру й дотику — від кута колеса
     return { name: 'kolo', root: wrap, W: S, H: S, springs: items, wheel: true, watch: [bx] };
@@ -387,13 +390,12 @@
     const M = teaMix(), corner = new Set(slots(M.use, 4)), order = [...M.use.filter(t => !corner.has(t.key)), ...M.use].map(t => RC[t.key] || RC.mix);
     const bk = i => order[i % order.length];
     // Юрій 19.12 (14:27): гілки з обох боків — і вгорі, і внизу екрана; різні за розміром і висотою, щоб не дзеркалили одна одну
-    const rb = sideBranch(wrap, 1, vh * 0.72, reach, bh, 7, 1, bk(0), M.dens, true),                 // справа внизу, під великим пальцем; з квіткою
-      lt = sideBranch(wrap, -1, vh * 0.2, reach * 0.8, bh * 0.85, 11, 0.95, bk(1), M.dens, false),    // зліва вгорі
-      rt = sideBranch(wrap, 1, vh * 0.14, reach * 0.7, bh * 0.78, 23, 0.88, bk(2), M.dens, false),    // справа вгорі, менша
-      lb = sideBranch(wrap, -1, vh * 0.8, reach * 0.86, bh * 0.9, 31, 0.95, bk(3), M.dens, !mob);    // зліва внизу; на комп'ютері — теж з квіткою
-    rt.bo.pos = lt.bo.pos = 'top'; rb.bo.pos = lb.bo.pos = 'bottom';
-    rt.bo.below = 6; lt.bo.below = 40; // під шапкою — не врівень: права гілка трохи вища, ліва нижча (Юрій 19.12, 14:52)
-    return { name: 'boky', root: wrap, W: vw, H: vh, springs: [...rb, ...lt, ...rt, ...lb], bo: [rb.bo, lt.bo, rt.bo, lb.bo], watch: [], win: true };
+    // Юрій 19.12 (17:11): дві гілки — зліва вгорі й справа внизу (як він просив спершу, 14:05), квітка одна — на правій
+    const rb = sideBranch(wrap, 1, vh * 0.72, reach, bh, 7, 1, bk(0), M.dens, true),              // справа внизу, під великим пальцем; з квіткою
+      lt = sideBranch(wrap, -1, vh * 0.2, reach * 0.8, bh * 0.85, 11, 0.95, bk(1), M.dens, false); // зліва вгорі, менша
+    lt.bo.pos = 'top'; rb.bo.pos = 'bottom';
+    lt.bo.below = 12; // під шапкою — трохи нижче за її край
+    return { name: 'boky', root: wrap, W: vw, H: vh, springs: [...rb, ...lt], bo: [rb.bo, lt.bo], watch: [], win: true };
   }
 
   /* ---------- Вітер: рух мишки чи пальця ---------- */
