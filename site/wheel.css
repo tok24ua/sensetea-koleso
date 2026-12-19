@@ -351,6 +351,7 @@ img { max-width: 100%; }
 /* Походження в розгорнутій картці (Юрій 19.12): підпис 14 px, значення 17 px; ієрогліфи — системним китайським шрифтом */
 .origin { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--atlas); }
 .origin .fy { color: var(--t82); white-space: nowrap; } /* рік заснування фабрики — Юрій 19.12 */
+.origin .fy-dot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--dianhong); vertical-align: middle; } /* велика крапка перед роком (Юрій 19.12, 16:35) */
 .origin div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .origin dt { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
 .origin dd { margin: 0; font-size: 17px; line-height: 24px; color: var(--puer); overflow-wrap: anywhere; }
