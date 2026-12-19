@@ -37,10 +37,11 @@
     originUrl: 'pokhodzhennia.json',
     // Залишок до стількох грамів включно — «Останні порції» і в згорнутій картці (Юрій 19.12)
     lowStockGrams: 100,
-    // «Платівка»: темп пісні для пульсу кільця довкола монети (Юрій 19.12). Bandcamp не дає ні темпу, ні знати, що грає,
-    // тож це наближення: близько 76 ударів за хвилину; «Changing Light» триває 4:46 — стільки головка йде по платівці.
+    // «Платівка»: темп для пульсу кільця довкола монети (Юрій 19.12). Bandcamp не дає ні темпу, ні знати, що грає,
+    // тож це наближення: близько 76 ударів за хвилину. Грає весь альбом «Changing Light» (8 треків, 34:28) —
+    // стільки головка йде по платівці, як по стороні справжньої платівки.
     plBpm: 76,
-    plTrackSec: 286
+    plPlaySec: 2068
   };
 
   /* ================= Дрібниці ================= */
@@ -554,11 +555,13 @@
   }
 
   /* ================= Платівка: плеєр ================= */
-  // У стилі «Платівка» над перемикачем стилю з'являється плеєр: офіційний плеєр Bandcamp із треком «Changing Light»
-  // гурту The Ironsides (вибір Юрія 18.12). Сам файл пісні на сайт не кладемо: пісня під авторським правом, а Bandcamp
-  // дає вбудовувати свій плеєр і грає трек з дозволу видавця. Плеєр вантажиться лише тоді, коли вибрано «Платівку»;
-  // перемкнув стиль — плеєр прибирається разом із музикою. Сам не вмикається: «Play» натискає людина.
-  const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/track=2532741141/size=large/bgcol=f3ebdd/linkcol=8c3b24/tracklist=false/artwork=small/transparent=true/';
+  // У стилі «Платівка» над перемикачем стилю з'являється плеєр: офіційний плеєр Bandcamp з альбомом «Changing Light»
+  // гурту The Ironsides (вибір Юрія 18.12; спершу був лише заголовний трек). Сам файл пісні на сайт не кладемо: музика під
+  // авторським правом, а Bandcamp дає вбудовувати свій плеєр і грає з дозволу видавця. Сам не вмикається: «Play» натискає
+  // людина. Альбом, а не трек (Юрій 19.12, 15:45: «музика зупинилась — треба знову йти вмикати»): після «Changing Light»
+  // плеєр сам грає далі всі 8 треків, 34 хвилини. Повтору й автостарту вбудований плеєр Bandcamp не має. Малий плеєр (42 px),
+  // щоб, поки музика грає, він міг плавати внизу екрана (plDock).
+  const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/size=small/bgcol=f3ebdd/linkcol=8c3b24/artwork=small/transparent=true/';
   // Плеєр з'являється, коли вперше вибирають «Платівку», і далі до кінця відвідування не зникає в жодному стилі,
   // щоб музика не переривалась (Юрій 19.12). Поки «Платівку» не вибирали, Bandcamp не вантажиться зовсім.
   const PL_KEY = 'sensetea-pleier';
@@ -582,7 +585,7 @@
   // Справжньої паузи Bandcamp ззовні не дає, тож головка зупиняє пісню: плеєр перезавантажується, наступний «Play» — з початку.
   const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0 };
   const ARM_ON = 9, ARM_END = 15; // кут головки: голка на краю платівки → трохи ближче до центру наприкінці пісні
-  const plTrack = () => CONFIG.plTrackSec || 286;
+  const plTrack = () => CONFIG.plPlaySec || 2068;
   const plElapsed = () => PL.done + (PL.on && !PL.paused ? (performance.now() - PL.t0) / 1000 : 0);
   const plAngle = done => ARM_ON + (ARM_END - ARM_ON) * Math.min(1, done / plTrack());
   function plArmTo(deg, sec, ease) {
@@ -603,14 +606,28 @@
     PL.dropT = setTimeout(() => plArmTo(ARM_END, Math.max(0, left - 0.8)), 800); // і повільно йде до кінця пісні
     PL.endT = setTimeout(() => plStop(false), left * 1000);
   }
-  function plStart() { PL.on = true; PL.paused = false; PL.done = 0; PL.t0 = performance.now(); plRun(); plPaint(); }
+  function plStart() { PL.on = true; PL.paused = false; PL.done = 0; PL.t0 = performance.now(); PL.dock = true; PL.hide = false; plRun(); plPaint(); plDock(); }
   function plPause() {
     PL.done = plElapsed(); PL.paused = true;
     clearTimeout(PL.dropT); clearTimeout(PL.endT);
     plArmTo(plAngle(PL.done), 0.3, 'ease-out');
     plPaint();
   }
-  function plResume() { PL.paused = false; PL.t0 = performance.now(); plRun(); plPaint(); }
+  function plResume() { PL.paused = false; PL.t0 = performance.now(); PL.hide = false; plRun(); plPaint(); plDock(); }
+  /* Плеєр під рукою (Юрій 19.12, 15:45): щойно музику ввімкнули, плеєр, що пішов з екрана, плаває внизу — увімкнути
+     знову чи зупинити можна, не повертаючись до колеса. Сам плеєр не переноситься в інше місце сторінки (Bandcamp
+     перезавантажився б і замовк): він стає «fixed», а його місце під колесом тримає порожня рамка тієї ж висоти.
+     «×» ховає плаваючий плеєр (музика грає далі); наступний «Play» знову покаже його. Повернувся до колеса — плеєр
+     знову стоїть на своєму місці. */
+  function plDock() {
+    const p = $('#player'), spot = $('#plSpot');
+    if (!p || !spot) return;
+    const want = !!PL.dock && !PL.hide && !PL.spotVis && !p.hidden;
+    if (want === p.classList.contains('is-docked')) return;
+    if (want) { spot.style.height = p.offsetHeight + 'px'; p.classList.add('is-docked'); }
+    else { p.classList.remove('is-docked'); spot.style.height = ''; }
+    document.documentElement.classList.toggle('pl-docked', want);
+  }
   function plStop(reload) {
     clearTimeout(PL.dropT); clearTimeout(PL.endT);
     PL.on = false; PL.paused = false; PL.done = 0;
@@ -642,6 +659,8 @@
     }, 0));
     const b = $('#plBtn');
     if (b) b.addEventListener('pointerdown', e => e.stopPropagation()); // основа головки — кнопка, а не ручка колеса
+    const spot = $('#plSpot');
+    if (spot && 'IntersectionObserver' in window) new IntersectionObserver(es => { PL.spotVis = es[es.length - 1].isIntersecting; plDock(); }).observe(spot);
     plPaint();
   }
 
@@ -2644,6 +2663,7 @@
     const t = e.target;
     if (t.closest('#hubFix')) { rlSpin(); return; }
     if (t.closest('#plBtn')) { plArmTap(); return; }
+    if (t.closest('#plHide')) { PL.hide = true; plDock(); sayNow('Плеєр сховано. Музика грає далі'); return; }
     if (V.open && t.closest('#viewer') && !t.closest('button') && !(t.closest('img') && onPhoto(t, e))) { viewerClose(); return; }
     if (C.open && t.closest('#cartScrim')) { cartClose(); return; }
     const seg = t.closest('#wheel .seg[role="button"]');
