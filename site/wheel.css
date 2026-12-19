@@ -713,3 +713,74 @@ html.locked { overflow: hidden; }
 .col-fade-t { height: 40px; background: linear-gradient(var(--moloko), rgba(243, 235, 221, 0)); }
 .col-fade-b { height: 64px; background: linear-gradient(rgba(243, 235, 221, 0), var(--moloko)); }
 @media (prefers-reduced-motion: reduce) { .col-thumb, .col-fade { transition: none; } }
+
+/* ================= Нічний режим (Юрій 19.12, 18:25; вибір 19:48: тло «Пуер», глибокі тони колеса, перемикач під сонцем) =================
+   Уночі на <html> клас nich (ставить nich-rano.js ще до малювання сторінки). Ті самі змінні отримують нічні значення:
+   тло — пуер (виняток із «без чорного»: це ніч; темніше за пуер нічого немає), картки й панелі — пуер із дещицею svitlyi_nastii,
+   усе, що вдень дяньхун, — кремове (svitlyi_nastii), текст — молоко. На кремових заливках (печатки, вибрані чипи, «У кошик»)
+   текст темний — це --moloko, яке вночі стає кольором тла. Контраст: текст на тлі 13,8 : 1, на картці 11,2 : 1, приглушений
+   (--t60) на картці 5,8 : 1, кремовий на картці 9,3 : 1, темний на кремовій кнопці 11,5 : 1, пуер на золоті (GABA) 5,6 : 1. */
+html.nich {
+  --moloko: #2b1d16; --bg-rgb: 43, 29, 22; --svitlyi: #4d3a28; --nastii: #d6ae72; --zoloto: #c08f37; --dianhong: #e9d6b8; --shavliia: #87916b; --puer: #f3ebdd;
+  --t82: rgba(243, 235, 221, .86); --t68: rgba(243, 235, 221, .76); --t60: rgba(243, 235, 221, .66); --on-dark: rgba(43, 29, 22, .82);
+  --card: #3b2d24; --atlas: #34251d; --line: #57432e; --muted: #44352b; --sep: #2f2119;
+  --highlight: rgba(255, 250, 236, .08);
+  --depth-1: inset 0 1px 0 rgba(255, 250, 236, .07), 0 6px 14px -7px rgba(12, 7, 5, .6);
+  --depth-2: inset 0 1px 0 rgba(255, 250, 236, .55), inset 0 -2px 0 rgba(43, 29, 22, .16), 0 2px 0 rgba(12, 7, 5, .35), 0 7px 13px -5px rgba(12, 7, 5, .55);
+  --depth-1-hover: inset 0 1px 0 rgba(255, 250, 236, .1), 0 8px 16px -7px rgba(12, 7, 5, .7);
+  --paper: linear-gradient(180deg, #403128, #3b2d24 55%, #372921);
+  color-scheme: dark;
+}
+/* Поки нічна шапка не підставилась — денної не показуємо (без блимання) */
+html.nich-wait .hero .scene, html.nich-wait .hero .coin { visibility: hidden; }
+html.nich .hero::before { background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(var(--bg-rgb), .62) 0, rgba(var(--bg-rgb), 0) 100%), linear-gradient(180deg, rgba(var(--bg-rgb), 0) 30%, rgba(var(--bg-rgb), .7) 72%, var(--moloko) 100%); }
+@media (min-width: 768px) {
+  html.nich .hero::before { background: radial-gradient(ellipse 48% 90% at 50% 45%, rgba(var(--bg-rgb), .8) 0, rgba(var(--bg-rgb), .6) 55%, rgba(var(--bg-rgb), 0) 100%), linear-gradient(180deg, rgba(var(--bg-rgb), 0) 55%, var(--moloko) 100%); }
+}
+html.nich .hero-title { text-shadow: 0 .04em .1em rgba(12, 7, 5, .5); }
+html.nich .tea { background: var(--paper); }
+html.nich .cart-scrim { background: rgba(var(--bg-rgb), .78); }
+html.nich .cart-saved mark { background: linear-gradient(100deg, rgba(214, 174, 114, .16), rgba(214, 174, 114, .32) 10%, rgba(214, 174, 114, .28) 90%, rgba(214, 174, 114, .12)); }
+html.nich .col-fade-t { background: linear-gradient(var(--moloko), rgba(var(--bg-rgb), 0)); }
+html.nich .col-fade-b { background: linear-gradient(rgba(var(--bg-rgb), 0), var(--moloko)); }
+html.nich ::selection { background: var(--nastii); color: #2b1d16; }
+html.nich .gaba { color: #2b1d16; } /* мітка GABA лишається золотою, напис темний: 5,6 : 1 */
+/* Колесо вночі: тони — NICH у wheel.js; вибраний смак без світлішої середини (selGlowN), дуга по краю — кремова */
+html.nich .seg.on .glow { fill: url(#selGlowN); }
+html.nich .wheel-box[data-styl="obiem"] .seg .lbl, html.nich .wheel-box[data-styl="zmish"] .seg .lbl { text-shadow: 0 1px 0 rgba(12, 7, 5, .55), 0 0 3px rgba(12, 7, 5, .3); }
+html.nich .wheel-box[data-styl="obiem"] .hub-fix, html.nich .wheel-box[data-styl="zmish"] .hub-fix { box-shadow: 0 0 0 2px #cbb089, 0 0 0 5px var(--sep), 0 3px 6px 5px rgba(12, 7, 5, .3), var(--hub-lift); }
+/* Вініл уночі — світла тьмяно-кремова платівка: підписи темні (--moloko вночі темне), кремова монета-наліпка, темна головка */
+html.nich .wheel-box[data-styl="plativka"] .seg .lbl { text-shadow: 0 1px 0 rgba(255, 248, 236, .55); }
+html.nich .wheel-box[data-styl="plativka"] .seg .fill { stroke: #d5c3a3; }
+html.nich .wheel-box[data-styl="plativka"] .seg .pdot { fill: var(--moloko); }
+html.nich .wheel-box[data-styl="plativka"] .seg.on .glow { fill: url(#selGlow); }
+html.nich .wheel-box[data-styl="plativka"] .hub-fix { box-shadow: 0 0 0 2px #cbb089, 0 0 0 5px #e8dac0, 0 3px 6px 5px rgba(12, 7, 5, .35), var(--hub-lift); }
+html.nich .pl-arm { filter: brightness(.46) saturate(.7) drop-shadow(0 3px 3px rgba(12, 7, 5, .55)); }
+/* Перехід день ↔ ніч: м'яко, лише кольори і лише після натискання (не під час завантаження) */
+html.nich-anim body, html.nich-anim .tea, html.nich-anim .state, html.nich-anim .chip, html.nich-anim .btn { transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
+
+/* Перемикач «День / Ніч» — під сонцем у шапці (уночі — під місяцем); саме сонце теж натискається. Значок сонце/місяць —
+   власний малюнок (виняток із «іконок бренд не має», рішення Юрія 19.12, 19:48). Удень кнопка веде в ніч — на ній місяць і
+   «Ніч», уночі — сонце і «День». Місце рахує nich.js; на комп'ютері шапка низька, тож кнопка може звисати під її край. */
+.nich-sun { position: absolute; z-index: 3; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.nich-btn { position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px 0 9px; margin: 0; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper); box-shadow: var(--depth-1); color: var(--puer); font: 600 15px/18px var(--text); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.nich-btn[hidden] { display: none; }
+.nich-btn::before { content: ""; position: absolute; inset: -7px -5px; } /* ціль для пальця — 44 px заввишки (рамку 1 px враховано) */
+.nich-btn:focus-visible { outline: 2px solid var(--puer); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .nich-btn { transition: translate .16s ease, box-shadow .16s ease; }
+  .nich-btn:hover, .nich-sun:hover ~ .nich-btn { translate: 0 -1px; box-shadow: var(--depth-1-hover); }
+}
+.nich-ic { display: block; flex: none; width: 20px; height: 20px; overflow: visible; }
+.nich-ic-core, .nich-ic-rays { transform-box: view-box; transform-origin: 12px 12px; }
+.nich-ic-cut { transform-box: view-box; }
+.nich-ic-core, .nich-ic-cut { transition: transform .45s cubic-bezier(.23, 1, .32, 1); }
+.nich-ic-rays { transition: transform .45s cubic-bezier(.23, 1, .32, 1), opacity .3s ease; }
+html:not(.nich) .nich-ic-core { transform: scale(1.45); }                        /* удень — місяць: більший диск, тінь вирізає серп */
+html:not(.nich) .nich-ic-rays { opacity: 0; transform: rotate(-45deg) scale(.5); }
+html.nich .nich-ic-cut { transform: translate(8px, -8px); }                       /* уночі — сонце: тінь відходить, проміння розкривається */
+@media (prefers-reduced-motion: reduce) {
+  .nich-btn, .nich-ic-core, .nich-ic-cut, .nich-ic-rays { transition: none; }
+  html.nich-anim body, html.nich-anim .tea, html.nich-anim .state, html.nich-anim .chip, html.nich-anim .btn { transition: none; }
+}

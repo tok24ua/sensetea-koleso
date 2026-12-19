@@ -29,6 +29,8 @@
     // Монета в центрі колеса: пласка дяньхунова з гаслом, як печатка (вибір Олега 18.12, варіант В).
     // Об'ємна без гасла: 'koleso-moneta.webp'
     hubCoin: 'koleso-moneta-plaska.svg',
+    // Уночі (нічний режим) — кремова монета палітри з дизайн-системи, готовий файл (Юрій 19.12, 18:25: «лого кремове»)
+    hubCoinNich: 'moneta/sensetea-coin-svitlyi-nastii.svg',
     // Фото чаїв: список у foto/foto.json (див. foto/README.md)
     fotoUrl: 'foto/foto.json',
     // Описи чаїв для картки: opysy.json (артикул або код серії → текст). Опис із таблиці (поле description) має перевагу.
@@ -82,6 +84,20 @@
     // На сторінці цей стиль зветься «Вініл» (Юрій 19.12, 17:26: «замість „платівка“ напишемо „вініл“»); ключ лишається plativka
     plativka: { tints: VOL.map(c => [mixHex(c, '#1b1311', 0.8), mixHex(c, '#1b1311', 0.74)]), tex: false, vol: 0.6, rim: true, disp: true, vinyl: true, dark: true }
   };
+  // Нічний режим (Юрій 19.12, 18:25; вибір 19:48 — «глибокі» тони): ті самі стилі з нічними тонами. Тон — той самий відтінок,
+  // що вдень, лише темніший і насиченіший (до 62 %), щоб кремові підписи мали від 4,6 : 1 (перевірено на кожному тоні, і в секторі,
+  // і в ноті). Обідок кремовий, «папір» акварелі — колір нічної картки. Вініл уночі — світла тьмяно-кремова платівка з пастельними
+  // секторами й темними підписами (Юрій: «вінілова пластинка … кремова, не яскраво біла»). Вночі сторінка має клас nich на <html>.
+  const NICH_RIM = ['#f1e5cf', '#e2cca8', '#cbb089'];
+  const NICH = {
+    akvarel: { tints: [['#a74e27', '#a04f26'], ['#8c5f21', '#895d20'], ['#905c22', '#895d20'], ['#85621f', '#80611e'], ['#82631e', '#82601e'], ['#a05326', '#9b5324'], ['#8f5d22', '#8b5c21'], ['#83631f', '#80611e'], ['#a45027', '#a04f25'], ['#7e6346', '#805f3d'], ['#636c40', '#606a3a'], ['#606d37', '#5f6b34']], paper: '#3b2d24', night: true },
+    obiem: { tints: [['#b3432a', '#ac4528'], ['#ad4929', '#a84927'], ['#975924', '#925822'], ['#86611f', '#835f1f'], ['#876120', '#845f1f'], ['#a0532c', '#9c5229'], ['#8f5d22', '#8c5b21'], ['#85621f', '#82601f'], ['#a25226', '#9c5225'], ['#8c5e38', '#8a5b33'], ['#646c3b', '#656938'], ['#606e2e', '#616b2d']], night: true, rimC: NICH_RIM },
+    zmish: { tints: [['#ae4829', '#a64b27'], ['#9e5425', '#995424'], ['#945a23', '#8f5a22'], ['#86611f', '#82601f'], ['#85621f', '#82601f'], ['#a15229', '#9c5227'], ['#8f5d22', '#8b5c21'], ['#84621f', '#80611e'], ['#a35126', '#9d5125'], ['#87603e', '#845e39'], ['#636c3e', '#636a39'], ['#606e32', '#606b30']], paper: '#3b2d24', night: true, rimC: NICH_RIM },
+    plativka: { tints: [['#e3bb9d', '#e3b79b'], ['#e1b594', '#e0b191'], ['#e1bc91', '#e0b98d'], ['#e2c18b', '#e1bf85'], ['#e5caa0', '#e5c99e'], ['#dbb998', '#d9b595'], ['#dfc096', '#debd92'], ['#e2c595', '#e1c491'], ['#dfb691', '#deb28d'], ['#d8be9d', '#d6bb9b'], ['#d0c29b', '#ccc199'], ['#d5c99f', '#d2c89d']], base: '#e5cda9', dark: false, rimC: NICH_RIM }
+  };
+  const isNich = () => document.documentElement.classList.contains('nich');
+  const stOf = k => (isNich() ? Object.assign({}, STYLES[k], NICH[k]) : STYLES[k]);
+  const hubCoin = () => (isNich() ? CONFIG.hubCoinNich : CONFIG.hubCoin);
   // disp: підписи на колі — Philosopher 700 і більші (як на картинці; Олег 18.12: «літери в середині колеса збільшити,
   // зробити об'ємними»), з легким тисненням (світла тінь під літерами, wheel.css). Числа лишаються Onest.
   const DISP_FONT = 'Philosopher, "Trebuchet MS", sans-serif';
@@ -318,7 +334,7 @@
     const v = vIn || visibleLayout();
     W.size = size;
     // Стиль колеса: в об'ємних по краю — обідок (rimW) і місце для тіні, у акварельному — смуга для позначки вибору
-    const st = STYLES[STYL];
+    const st = stOf(STYL); // удень — STYLES, уночі — з нічними тонами (NICH)
     // Обідок тонкий (Юрій 18.12: «рамка дуже груба, зроби витонченішою»): 3–5 px, від секторів — кремовий просвіт 2 px
     // (у платівки канавки доходять до самого краю), зовні — місце для тіні 7 px.
     const rimW = st.rim ? Math.max(3, Math.min(5, Math.round(size * 0.007))) : 0;
@@ -344,11 +360,15 @@
       '<stop offset="1" stop-color="#743420" stop-opacity="0.2"/></radialGradient>' +
       // на темній платівці — лише світліша середина (підписи світлі, тож тло не має світлішати занадто)
       '<radialGradient id="selGlowD" cx="0.5" cy="0.5" r="0.62"><stop offset="0" stop-color="#fffaf0" stop-opacity="0.15"/>' +
-      '<stop offset="0.5" stop-color="#fffaf0" stop-opacity="0.07"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0.02"/></radialGradient></defs>'];
+      '<stop offset="0.5" stop-color="#fffaf0" stop-opacity="0.07"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0.02"/></radialGradient>' +
+      // уночі — без світлішої середини (кремові підписи лишаються від 4,6 : 1), лише краї трохи темніші
+      '<radialGradient id="selGlowN" cx="0.5" cy="0.5" r="0.62"><stop offset="0" stop-color="#0c0705" stop-opacity="0"/>' +
+      '<stop offset="0.6" stop-color="#0c0705" stop-opacity="0.04"/><stop offset="1" stop-color="#0c0705" stop-opacity="0.32"/></radialGradient></defs>'];
     if (st.rim) { // обідок: дяньхун, до краю темніший (dianhong-deep), по внутрішньому краю — світла лінія
       const r0 = R + rimGap, r1 = r0 + rimW;
       parts.push(`<defs><radialGradient id="rimG" gradientUnits="userSpaceOnUse" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r1)}">` +
-        (st.dark ? `<stop offset="${f2(r0 / r1)}" stop-color="#3b2d27"/><stop offset="${f2((r0 + rimW * 0.45) / r1)}" stop-color="#241a16"/><stop offset="1" stop-color="#120c0a"/></radialGradient></defs>`
+        (st.rimC ? `<stop offset="${f2(r0 / r1)}" stop-color="${st.rimC[0]}"/><stop offset="${f2((r0 + rimW * 0.45) / r1)}" stop-color="${st.rimC[1]}"/><stop offset="1" stop-color="${st.rimC[2]}"/></radialGradient></defs>`
+          : st.dark ? `<stop offset="${f2(r0 / r1)}" stop-color="#3b2d27"/><stop offset="${f2((r0 + rimW * 0.45) / r1)}" stop-color="#241a16"/><stop offset="1" stop-color="#120c0a"/></radialGradient></defs>`
           : `<stop offset="${f2(r0 / r1)}" stop-color="#9c4a31"/><stop offset="${f2((r0 + rimW * 0.45) / r1)}" stop-color="#8c3b24"/><stop offset="1" stop-color="#743420"/></radialGradient></defs>`),
         `<circle class="rim" cx="${f2(c)}" cy="${f2(c)}" r="${f2((r0 + r1) / 2)}" stroke="url(#rimG)" stroke-width="${rimW}"/>`,
         `<circle class="rim-hl" cx="${f2(c)}" cy="${f2(c)}" r="${f2(r0 + 0.6)}"/>`);
@@ -418,7 +438,7 @@
     if (hf) {
       hf.style.width = hf.style.height = f2(g.hub * 2 / size * 100) + '%';
       const img = $('img', hf);
-      if (!LB.timer && LB.top === 0 && img.getAttribute('src') !== CONFIG.hubCoin) img.setAttribute('src', CONFIG.hubCoin);
+      if (!LB.timer && LB.top === 0 && img.getAttribute('src') !== hubCoin()) img.setAttribute('src', hubCoin());
     }
     parts.push('<g class="sel-arcs" id="selArcs"></g><g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
@@ -453,7 +473,7 @@
     for (let q = 1; q < pts.length; q++) if (x <= pts[q][0]) { const [x0, y0] = pts[q - 1], [x1, y1] = pts[q]; y = y0 + (y1 - y0) * (x - x0) / (x1 - x0 || 1); break; }
     return Math.max(0, y).toFixed(3);
   }).join(' ');
-  function texFilter(size) {
+  function texFilter(size, paper) {
     const k = size / 600, v = TEX, P = [], dark = [], light = [];
     const noise = (res, fq, oct, seed) => P.push(`<feTurbulence type="fractalNoise" baseFrequency="${f2(fq / k * 1000) / 1000}" numOctaves="${oct}" seed="${seed}" result="${res}"/>`);
     // маска в альфі: з червоного каналу шуму ('R') або з прозорості ('A'), значення — за ламаною
@@ -484,7 +504,7 @@
     mask('rbb', 'dr', 'A', [[0, 0], [1, v.rim[1]]], dark);
     const d = sum(dark, 'ds'), l = sum(light, 'ls');
     P.push('<feComposite in="shape" in2="shape" operator="arithmetic" k1="0.6" k2="0.4" result="pig"/>', // густа фарба: колір, помножений сам на себе
-      `<feComposite in="${l}" in2="shape" operator="in" result="lcs"/>`, '<feFlood flood-color="#fbf6ec" result="pap"/>',
+      `<feComposite in="${l}" in2="shape" operator="in" result="lcs"/>`, `<feFlood flood-color="${paper || '#fbf6ec'}" result="pap"/>`,
       '<feComposite in="pap" in2="lcs" operator="in" result="pa"/>', '<feComposite in="shape" in2="lcs" operator="out" result="pb"/>',
       '<feComposite in="pa" in2="pb" operator="arithmetic" k2="1" k3="1" result="lit"/>',
       `<feComposite in="pig" in2="${d}" operator="in" result="ga"/>`, `<feComposite in="lit" in2="${d}" operator="out" result="gb"/>`,
@@ -534,9 +554,9 @@
       // просвіти між сегментами: у масці кожен сегмент білий із чорною обвідкою
       let body = `<g mask="url(#m)">${paths.map(p => `<path d="${p[0]}" fill="${p[1]}"/>`).join('')}</g>`;
       if (st.tex) body = `<g filter="url(#t)">${body}</g>`;
-      if (st.vinyl) body = `<circle cx="${f2(geo.c)}" cy="${f2(geo.c)}" r="${f2(geo.r1)}" fill="#1b1311"/>` + body + grooves(geo, size, st.dark); // основа платівки під секторами
+      if (st.vinyl) body = `<circle cx="${f2(geo.c)}" cy="${f2(geo.c)}" r="${f2(geo.r1)}" fill="${st.base || '#1b1311'}"/>` + body + grooves(geo, size, st.dark); // основа платівки під секторами
       if (st.vol) body = `<g filter="url(#v)">${body}</g>`;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${size} ${size}"><defs>${st.tex ? texFilter(size) : ''}${st.vol ? volFilter(size, st.vol, st.dark) : ''}` +
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${size} ${size}"><defs>${st.tex ? texFilter(size, st.paper) : ''}${st.vol ? volFilter(size, st.vol, st.dark || st.night) : ''}` +
         `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><g fill="#fff" stroke="#000" stroke-width="${gap}">${paths.map(p => `<path d="${p[0]}"/>`).join('')}</g></mask></defs>` +
         `${body}</svg>`;
       const img = new Image();
@@ -568,6 +588,7 @@
   // Поки музика грає, плеєр плаває внизу екрана (plDock). Кольори — наші (тло молоко, посилання дяньхун).
   // Без обкладинки (artwork=none): з маленькою обкладинкою й прозорим тлом Bandcamp накладав кнопку Play на назву альбому (Юрій 19.12, 17:11)
   const PL_BASE = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/', PL_OPTS = 'size=small/bgcol=f3ebdd/linkcol=8c3b24/artwork=none/transparent=true/';
+  const plOpts = () => (isNich() ? PL_OPTS.replace('bgcol=f3ebdd', 'bgcol=3b2d24').replace('linkcol=8c3b24', 'linkcol=e9d6b8') : PL_OPTS); // уночі — нічні кольори
   // Пісні альбому (номер пісні в Bandcamp, тривалість у секундах, назва) — щоб після зупинки головкою продовжити з тієї самої
   // пісні (Юрій 19.12, 18:25). Паузи ззовні Bandcamp не дає, тож головка перезапускає плеєр, але вже з цієї пісні: track=<номер>.
   // Яка пісня грала, рахуємо за часом від «Play» (у малому плеєрі пісень не перемикають, тож рахунок точний).
@@ -575,7 +596,7 @@
   const PL_TRACKS = [[2532741141, 286, 'Changing Light'], [4075032772, 339, 'The Web'], [3915613910, 160, 'Ligurian Dream'], [1419358662, 199, 'A Return From Ashes'],
     [1916996510, 305, 'Shades of Silver'], [3447370072, 225, 'Violet Vanished'], [1145257101, 301, 'Outlines'], [2215757454, 253, 'West Wind']];
   // Номер пісні — завжди, і для першої: без track= Bandcamp ставить виділену пісню альбому, «The Web» (друга), а не «Changing Light»
-  const plSrcAt = i => PL_BASE + `track=${PL_TRACKS[i][0]}/` + PL_OPTS;
+  const plSrcAt = i => PL_BASE + `track=${PL_TRACKS[i][0]}/` + plOpts();
   const isPlSrc = src => typeof src === 'string' && src.indexOf(PL_BASE) === 0;
   // Плеєр з'являється, коли вибирають «Вініл», і до перезавантаження сторінки не зникає в жодному стилі, щоб музика
   // не переривалась. Після перезавантаження — лише на «Вінілі»: в інших стилях його немає, доки знову не виберуть «Вініл»
@@ -735,7 +756,8 @@
      логотипу, різні кольори»). Лише готові монети палітри з дизайн-системи (assets/Logo-palette → site/moneta/), нічого
      не перефарбовуємо; пуерової немає — на чорній платівці вона зливається. Кожні 4 удари (як крок кольорів кільця) —
      наступна, м'яко за 0,6 с. Пауза, стоп чи інший стиль — знову дяньхунова. Зменшений рух — кольори не міняються. */
-  const LABELS = [CONFIG.hubCoin, 'moneta/sensetea-coin-zoloto.svg', 'moneta/sensetea-coin-shavliia.svg', 'moneta/sensetea-coin-nastii.svg', 'moneta/sensetea-coin-moloko.svg', 'moneta/sensetea-coin-svitlyi-nastii.svg'];
+  const LABELS = [null, 'moneta/sensetea-coin-zoloto.svg', 'moneta/sensetea-coin-shavliia.svg', 'moneta/sensetea-coin-nastii.svg', 'moneta/sensetea-coin-moloko.svg', 'moneta/sensetea-coin-svitlyi-nastii.svg']; // перша — монета колеса: удень дяньхунова, уночі кремова (hubCoin)
+  const labelAt = i => LABELS[i] || hubCoin();
   const LB = { i: 0, timer: 0, top: 0, warm: false };
   function labelShow(src) {
     const imgs = $$('#hubFix .hub-coin'); if (imgs.length < 2) return;
@@ -749,9 +771,17 @@
     const on = PL.on && !PL.paused && STYLES[STYL].vinyl && !reduceMotion.matches;
     if (on && !LB.timer) {
       if (!LB.warm) { LB.warm = true; for (const src of LABELS.slice(1)) { const im = new Image(); im.src = src; } } // щоб зміна не блимала
-      LB.timer = setInterval(() => { LB.i = (LB.i + 1) % LABELS.length; labelShow(LABELS[LB.i]); }, 4 * 60000 / (CONFIG.plBpm || 76));
-    } else if (!on && (LB.timer || LB.i)) { clearInterval(LB.timer); LB.timer = 0; LB.i = 0; labelShow(LABELS[0]); }
+      LB.timer = setInterval(() => { LB.i = (LB.i + 1) % LABELS.length; labelShow(labelAt(LB.i)); }, 4 * 60000 / (CONFIG.plBpm || 76));
+    } else if (!on && (LB.timer || LB.i)) { clearInterval(LB.timer); LB.timer = 0; LB.i = 0; labelShow(labelAt(0)); }
   }
+
+  // День ↔ ніч (nich.js): колесо перемальовується нічними тонами, монета — кремова. Плеєр, що не грає, одразу бере нічні кольори;
+  // той, що грає, не перезавантажуємо (музика б замовкла) — нові кольори з'являться після зупинки.
+  addEventListener('sensetea:nich', () => {
+    if (W.size) { buildWheel(); labelSync(); }
+    const f = $('#plFrame');
+    if (f && isPlSrc(f.getAttribute('src')) && !PL.on) f.setAttribute('src', plSrcAt(PL.idx));
+  });
 
   /* ================= Картка з питанням ================= */
   // Над колесом — картка про сектор, що зараз під позначкою вгорі: питання (з cards.json → sectors[].ask, щоразу інше),

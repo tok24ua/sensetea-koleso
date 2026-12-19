@@ -38,3 +38,7 @@
 .lys-t { opacity: 0; transition: opacity .35s ease-out; }
 .lys-t.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lys-t { transition: none; } }
+
+/* Нічний режим: листя темніше. Кожен листок — окремий шар (will-change), тож фільтр накладає відеокарта, без перемальовування */
+html.nich .lys-el, html.nich .lys-twig { filter: brightness(.48) saturate(.8); }
+html.nich .lys-float { background: var(--card); border-color: var(--dianhong); color: var(--dianhong); }
