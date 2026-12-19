@@ -1450,8 +1450,10 @@
   function cartPaint() {
     const n = C.items.length, btn = $('#cartBtn');
     btn.hidden = !n;
+    const sum = cartTotal();
     $('#cartN').textContent = n;
-    btn.setAttribute('aria-label', `Кошик, ${n} ${posWord(n)}`);
+    $('#cartSum').textContent = `${sum} грн`; // «Товару на», бо згодом продаватимемо не лише чай (Юрій 19.12)
+    btn.setAttribute('aria-label', `Кошик: ${n} ${posWord(n)}, товару на ${sum} грн`);
     document.documentElement.classList.toggle('has-cart', n > 0);
     if (!C.open) return;
     const body = $('#cartBody'), foot = $('#cartFoot');
