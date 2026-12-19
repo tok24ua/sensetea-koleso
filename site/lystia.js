@@ -281,6 +281,7 @@
     const bx = $('#wheelBox'); if (!bx) return null;
     const S = Math.round(bx.getBoundingClientRect().width); if (S < 50) return null;
     const Rw = S / 2, wrap = box('lys-kolo', S, S);
+    wrap.style.width = wrap.style.height = '100%'; // рівно колесо, без округлення: інакше частка пікселя виходить за колонку
     bx.insertBefore(wrap, bx.firstChild);
     // Листки (з прозорими полями й тінню) не мають розширювати ні сторінку, ні колонку з власною прокруткою (на комп'ютері
     // колесо лежить у .wheel-col з overflow: auto — інакше в ній з'являється смуга гортання вбік, Юрій 19.12, 17:11).
@@ -292,9 +293,10 @@
       if (!/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) continue;
       const q = p.getBoundingClientRect(); lo = Math.max(lo, q.left + p.clientLeft); hi = Math.min(hi, q.left + p.clientLeft + p.clientWidth);
     }
-    const mL = clamp(Math.floor(br.left - lo), 0, 40), mR = clamp(Math.floor(hi - br.right), 0, 40), mT = 40;
+    // Межі рамки — цілі пікселі всередині дозволеного: ні частки пікселя за край (на екрані з масштабом 125 % вона дає повзунок)
+    const cl = Math.ceil(Math.max(lo, br.left - 40)), cr = Math.floor(Math.min(hi, br.right + 40)), mL = br.left - cl, mT = 40;
     const clip = document.createElement('div'); clip.className = 'lys-clip';
-    clip.style.cssText = `left:${-mL}px;top:${-mT}px;width:${S + mL + mR}px;height:${S + 2 * mT}px`;
+    clip.style.cssText = `left:${(-mL).toFixed(2)}px;top:${-mT}px;width:${Math.max(0, cr - cl)}px;height:${S + 2 * mT}px`;
     wrap.append(clip);
     const r = rng(2026), items = [], vinyl = bx.dataset.styl === 'plativka', M = teaMix(), gk = vinyl ? 2 : 1; // на темній платівці глянець удвічі сильніший
     // кути колеса ділимо між видами чаю пропорційно наявності; кожен кут — листя одного виду
