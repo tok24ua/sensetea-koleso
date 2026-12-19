@@ -188,10 +188,17 @@ img { max-width: 100%; }
 .pl-title:focus { outline: none; } /* сюди повертаємо фокус після натискання в плеєрі */
 /* Поки грає: кільце довкола монети пульсує в темпі пісні й за 16 ударів обходить кольори айдентики. Монету не чіпаємо:
    кільце лежить у темній смузі між монетою й канавками. Зменшений рух — кільце стоїть, без пульсу й переливу. */
-.wheel-box[data-styl="plativka"].is-playing .hub-fix::before { content: ""; position: absolute; inset: -5px; border: 3px solid var(--nastii); border-radius: 50%; pointer-events: none;
-  animation: pl-beat var(--pl-beat, .79s) cubic-bezier(.23, 1, .32, 1) infinite, pl-colors calc(var(--pl-beat, .79s) * 16) linear infinite; }
-@keyframes pl-beat { 0% { opacity: 1; transform: scale(1.02); } 70%, 100% { opacity: .5; transform: scale(1); } }
-@keyframes pl-colors { 0%, 100% { border-color: var(--nastii); } 25% { border-color: var(--zoloto); } 50% { border-color: var(--dianhong); } 75% { border-color: var(--shavliia); } }
+/* «Еквалайзер» довкола монети, поки грає музика: різнокольорове кільце з відрізків чотирьох кольорів палітри (Юрій 19.12, 20:43:
+   «зроби різнокольоровий цей еквалайзер» — одноколірне вночі майже зливалось зі світлою платівкою). Пульсує в темпі пісні й за
+   16 ударів обертається раз. Удень відрізки світлі (на темній платівці), уночі — темні (на світлій): кожен від 3 : 1 до тла під ним. */
+.wheel-box[data-styl="plativka"] { --eq1: #d6ae72; --eq2: #c08f37; --eq3: #87916b; --eq4: #e9d6b8; }
+html.nich .wheel-box[data-styl="plativka"] { --eq1: #8c3b24; --eq2: #9a6f2d; --eq3: #6b6e52; --eq4: #743420; }
+.wheel-box[data-styl="plativka"].is-playing .hub-fix::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(var(--eq1) 0 10deg, transparent 10deg 15deg, var(--eq2) 15deg 25deg, transparent 25deg 30deg, var(--eq3) 30deg 40deg, transparent 40deg 45deg, var(--eq4) 45deg 55deg, transparent 55deg 60deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+  animation: pl-beat var(--pl-beat, .79s) cubic-bezier(.23, 1, .32, 1) infinite, pl-eq calc(var(--pl-beat, .79s) * 16) linear infinite; }
+@keyframes pl-beat { 0% { opacity: 1; transform: scale(1.03); } 70%, 100% { opacity: .74; transform: scale(1); } }
+@keyframes pl-eq { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { .wheel-box[data-styl="plativka"].is-playing .hub-fix::before { animation: none; opacity: 1; } }
 .player { margin: 12px 0 0; padding: 10px 10px 8px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
 .player[hidden] { display: none; }

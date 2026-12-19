@@ -2,7 +2,8 @@
    листочках, і їх три»). Правила — розділ «Комахи на листі» в CLAUDE.md.
    Вдень: коник-стрибунець на листку лівої гілки (того, що біля колеса, Юрій 19.12, 20:16 попросив прибрати). Грає музика — коник
    «грає ніжками»: задні стегна ходять, як смичок по крилу, вусики хитаються в такт. Зачепили листок — коник підстрибує.
-   Уночі: три світлячки — один на правій гілці біля квітки чаю, два щоразу на інших листках біля колеса (Юрій 19.12, 20:16).
+   Уночі: три світлячки — один на правій гілці біля квітки чаю (Юрій 19.12, 20:16 і 20:23), один біля колеса (20:38: «навколо колеса
+   завжди має бути один світлячок») і один на гілках; той, що біля колеса, і той, що на гілках, — щоразу на інших листках (19:48).
    Світло світлячка не обрізається: сідає лише туди, де ореол цілий у межах шару листя й екрана. Черевце світиться, під музику —
    яскравіше й у такт.
    Комаха «сидить» на листку: окремий шар з тією самою точкою кріплення й поворотом, що в листка (копіюємо transform, коли
@@ -116,7 +117,8 @@
     return layer.classList.contains('lys-boky') ? across : across && cy - R >= box.top && cy + R <= box.bottom;
   }
   // Три світлячки: один на правій гілці — на листку біля квітки чаю (Юрій 19.12, 20:16: «одного посадити на гілку справа, там, де
-  // світло»), два — щоразу на інших листках біля колеса. Листки не повторюються, світлячки не впритул один до одного.
+  // світло»), один — на випадковому листку біля колеса (20:38: «навколо колеса смаку завжди має бути один світлячок»), третій — на
+  // випадковому листку гілок. Листки не повторюються, світлячки не впритул один до одного.
   function placeSvitl() {
     for (const r of S.svitl) drop(r); S.svitl = [];
     const G = window.__lystia && window.__lystia.G; if (!G) return;
@@ -140,11 +142,24 @@
       const got = pick || spare;
       if (got) { S.svitl.push(got); taken.push(center(got.el.querySelector('.kmh-in'))); }
     }
-    if (kolo) for (const i of shuffle(wheelLeaves(kolo))) {
-      if (S.svitl.length >= 3) break;
+    const near = c => taken.some(t => Math.hypot(t[0] - c[0], t[1] - c[1]) < 70);
+    if (kolo) for (const i of shuffle(wheelLeaves(kolo))) { // рівно один біля колеса
       const r = ride(i, 'svitl', 0.7, svSize(i)), c = center(r.el.querySelector('.kmh-in'));
-      if (!haloFits(r) || taken.some(t => Math.hypot(t[0] - c[0], t[1] - c[1]) < 70)) { drop(r); continue; }
-      S.svitl.push(r); taken.push(c);
+      if (!haloFits(r) || near(c)) { drop(r); continue; }
+      S.svitl.push(r); taken.push(c); break;
+    }
+    if (boky) { // третій — на випадковому листку гілок: де світло ціле й над ним зараз немає вмісту, а як такого немає — де світло ціле
+      const used = new Set(S.svitl.map(r => r.leaf));
+      let pick = null, spare = null;
+      for (const i of shuffle(branchLeaves(boky, false).filter(i => !used.has(i.el) && i.el.style.width !== i.el.style.height))) {
+        const r = ride(i, 'svitl', 0.58, svSize(i)), c = center(r.el.querySelector('.kmh-in'));
+        if (!haloFits(r) || near(c)) { drop(r); continue; }
+        if (!covered(r)) { pick = r; break; }
+        if (!spare) spare = r; else drop(r);
+      }
+      if (pick && spare) drop(spare);
+      const got = pick || spare;
+      if (got) { S.svitl.push(got); taken.push(center(got.el.querySelector('.kmh-in'))); }
     }
   }
   function placeKonyky() {
