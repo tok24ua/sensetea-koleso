@@ -659,13 +659,28 @@
     clearTimeout(ASK.sizeT);
     ASK.sizeT = setTimeout(() => { askMeasure(); fitCol(); }, 80);
   }
+  // Чай, чия підказка «Рекомендуємо: назва · від … грн» найвища на цій ширині (назва + ціна можуть стати у два рядки).
+  // За ним міряємо висоту картки, щоб жодна підказка не зробила картку вищою, і колесо не стрибало (Юрій 19.12).
+  const TIPM = { k: '', t: null };
+  function tallestTip(mi, w) {
+    const k = `${w}|${M.teas.length}|${document.fonts ? document.fonts.status : ''}`; // шрифти довантажились — міряємо заново
+    if (TIPM.k === k && TIPM.t) return TIPM.t;
+    let best = null, bh = -1;
+    M.teas.forEach(t => {
+      mi.innerHTML = askTipHTML(t).replace(/ data-ask="[^"]*"/g, '');
+      const h = mi.getBoundingClientRect().height;
+      if (h > bh + 0.5 || (h > bh - 0.5 && best && t.display.length > best.display.length)) { bh = Math.max(bh, h); best = t; }
+    });
+    Object.assign(TIPM, { k, t: best });
+    return best;
+  }
   function askMeasure() {
     {
       const card = $('#ask'), m = $('#askMeasure'), secs = W.secs || [];
       if (!card || !m || card.hidden || !secs.length) return;
       const mi = m.firstElementChild;
       m.style.width = card.getBoundingClientRect().width + 'px';
-      const long = M.teas.reduce((a, t) => (!a || t.display.length > a.display.length ? t : a), null);
+      const long = tallestTip(mi, Math.round(card.getBoundingClientRect().width));
       let h = 0;
       secs.forEach(s => (Array.isArray(s.ask) && s.ask.length ? s.ask : ['']).forEach((q, qi) => {
         mi.innerHTML = askHTML(s, qi, long).replace(/ data-ask="[^"]*"/g, '');
