@@ -10,6 +10,9 @@
     // Куди йде «Замовити»: Telegram людини або бота, напр. 'https://t.me/username'.
     // Поки порожньо, кнопка відкриває посилання для питань і копіює текст замовлення.
     orderTelegram: '', // @order-telegram
+    // Куди веде «Залишити відгук» у картці чаю: Telegram людини або бота. Поки порожньо — посилання для питань,
+    // а шаблон відгуку («Відгук про чай … (артикул):») копіюється, щоб його вставити в чат.
+    reviewsTelegram: '',
     // «Написати в Telegram» у підвалі й у повідомленні про помилку
     questionsTelegram: 'https://t.me/senseTea', // @questions-telegram
     cardsUrl: 'cards.json',
@@ -77,12 +80,12 @@
   const TYPE_DOTS = { shu: '#7b5132', shen: '#6e6a3e', red: '#8c3b24', ulun: '#5e8f86', white: '#e6dcc8', green: '#879c5c', yellow: '#ddb54e', kheicha: '#2b1d16' };
 
   /* ================= Модель і стан ================= */
-  const M = { foto: { teas: {}, demo: [] }, opys: {}, cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
+  const M = { foto: { teas: {}, demo: [] }, opys: {}, reviews: new Map(), cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
   // Види чаю для фільтра. Вид береться з колонки «Категорія» («Довідник»); невідома категорія стає окремим видом зі своєю назвою.
   const TYPE_ORDER = ['shu', 'shen', 'red', 'ulun', 'white', 'green', 'yellow', 'kheicha'];
   const TYPE_NAMES = { shu: 'Шу пуер', shen: 'Шен пуер', red: 'Червоний', ulun: 'Улун', white: 'Білий', green: 'Зелений', yellow: 'Жовтий', kheicha: 'Хей ча' };
   const typeName = k => TYPE_NAMES[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Інші');
-  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, packs: {}, foto: {}, found: null, gone: null, chaiURL: null, listOpen: false, rows: [], counts: new Map() };
+  const S = { stan: null, types: [], gaba: false, mode: 'simple', sel: [], panel: null, open: null, revAll: null, packs: {}, foto: {}, found: null, gone: null, chaiURL: null, listOpen: false, rows: [], counts: new Map() };
 
   const isSector = k => M.sectorByKey.has(k);
   const nameOf = k => (isSector(k) ? M.sectorByKey.get(k).name : (M.cards.get(k) || {}).name || k);
@@ -1762,6 +1765,58 @@
     return `${String(kg).replace('.', ',')} кг`;
   }
   const descOf = t => t.description || M.opys[t.sku] || M.opys[t.series] || '';
+
+  /* ---- Відгуки про чай (Юрій 19.12) ----
+     Джерело — аркуш «Відгуки» Головної таблиці. Vitryna.gs віддає їх у тому ж JSON, що й чаї, полем reviews:
+     [{ id: 'V-0001', key: 'SHU-017' (код серії або артикул), date: '2026-08-15', name: 'Андрій К.', text, rating: 1–5 або null,
+        source, reply }] — лише рядки зі статусом «показувати» і згодою автора. Ті самі дані й поля бере майбутній магазин,
+     тож відгуки на колесі й на сторінках магазину однакові. Ім'я порожнє — підпис «Покупець». */
+  const UA_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+  const revWord = n => plural(n, 'відгук', 'відгуки', 'відгуків');
+  function reviewsLoad(list) {
+    M.reviews = new Map();
+    (Array.isArray(list) ? list : []).forEach(v => {
+      if (!v || typeof v.text !== 'string' || !v.text.trim() || !v.key) return;
+      const k = String(v.key).trim().toUpperCase();
+      if (!M.reviews.has(k)) M.reviews.set(k, []);
+      M.reviews.get(k).push({ id: String(v.id || ''), key: k, date: String(v.date || ''), name: String(v.name || '').trim(), text: v.text.trim(),
+        rating: Number(v.rating) >= 1 && Number(v.rating) <= 5 ? Math.round(Number(v.rating)) : null, reply: String(v.reply || '').trim() });
+    });
+  }
+  // Відгуки чаю: за артикулом і за кодом серії (той самий чай іншого року), без повторів, нові зверху
+  function reviewsOf(t) {
+    const seen = new Set(), out = [];
+    [t.sku, t.series].forEach(k => (M.reviews.get(String(k || '').toUpperCase()) || []).forEach(v => {
+      const id = v.id || v.date + v.text;
+      if (!seen.has(id)) { seen.add(id); out.push(v); }
+    }));
+    return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+  function revDate(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+    return m && UA_MONTHS[+m[2] - 1] ? `${+m[3]} ${UA_MONTHS[+m[2] - 1]} ${m[1]}` : '';
+  }
+  const reviewText = t => `Відгук про чай «${t.display}» (${t.sku}):\n`;
+  const reviewHref = t => (CONFIG.reviewsTelegram ? tgLink(CONFIG.reviewsTelegram, reviewText(t)) : CONFIG.questionsTelegram);
+  function revsHTML(t) {
+    const list = reviewsOf(t), all = S.revAll === t.sku, shown = all ? list : list.slice(0, 2);
+    let h = `<section class="revs" aria-labelledby="revs-${esc(t.sku)}"><h4 class="revs-h" id="revs-${esc(t.sku)}">Відгуки${list.length ? ` · ${list.length}` : ''}</h4>`;
+    if (!list.length) h += '<p class="revs-empty">Відгуків ще немає. Спробуєш цей чай — розкажи, як він тобі.</p>';
+    shown.forEach(v => {
+      const when = revDate(v.date);
+      h += `<figure class="rev"><blockquote><p>${esc(v.text).replace(/\n/g, '<br>')}</p></blockquote>` +
+        `<figcaption>${esc(v.name || 'Покупець')}${when ? ` · ${when}` : ''}${v.rating ? ` · оцінка ${v.rating} з 5` : ''}</figcaption>` +
+        (v.reply ? `<p class="rev-reply"><b>SenseTea:</b> ${esc(v.reply)}</p>` : '') + '</figure>';
+    });
+    if (list.length > shown.length) h += `<button type="button" class="linkbtn revs-all" data-act="revs-all">Усі відгуки (${list.length})</button>`;
+    return h + `<a class="btn btn-outline rev-add" data-act="review" data-sku="${esc(t.sku)}" href="${esc(reviewHref(t))}" target="_blank" rel="noopener">Залишити відгук</a></section>`;
+  }
+  function reviewStart(a) {
+    const t = M.teas.find(x => x.sku === a.dataset.sku);
+    if (!t) return;
+    track('review_start', { item_id: t.sku, item_name: t.name });
+    if (!CONFIG.reviewsTelegram) copyText(reviewText(t)).then(ok => { if (ok) snack('Шаблон відгуку скопійовано. Встав його в чат і допиши'); });
+  }
   function cardHTML(r) {
     const t = r.t, open = S.open === t.sku, n = S.sel.length;
     const st = M.stateByKey.get(t.main), ex = t.extra && M.stateByKey.get(t.extra);
@@ -1776,7 +1831,8 @@
     if (t.gaba) html += '<span class="gaba">GABA</span>';
     html += `<h3 class="tea-name" id="name-${esc(t.sku)}">${esc(t.display)}</h3>`;
     html += `<p class="meta"><span class="dot" style="background:${dot}" aria-hidden="true"></span>${esc(t.category.toLowerCase())}${t.year ? ', ' + esc(t.year) : ''}</p>`;
-    if (t.availableGrams > 0) html += `<p class="stock">В наявності ${stockLabel(t.availableGrams)}</p>`;
+    const nRev = reviewsOf(t).length;
+    if (t.availableGrams > 0 || nRev) html += `<p class="stock">${t.availableGrams > 0 ? `В наявності ${stockLabel(t.availableGrams)}` : ''}${t.availableGrams > 0 && nRev ? '<span aria-hidden="true"> · </span>' : ''}${nRev ? `<span class="rev-n">${nRev} ${revWord(nRev)}</span>` : ''}</p>`;
     const opys = descOf(t);
     if (opys) html += `<p class="desc">${esc(opys)}</p>`;
     html += '<div class="tstate">';
@@ -1796,7 +1852,7 @@
         `</fieldset><p class="brew" data-brew>${brewText(p)}</p>` +
         `<p class="sku-row">Артикул <span class="sku">${esc(t.sku)}</span><span aria-hidden="true"> · </span>` +
         `<button type="button" class="linkbtn sku-copy" data-act="copy-sku" aria-label="Скопіювати артикул ${esc(t.sku)} з вибраним фасуванням">Скопіювати</button></p>` +
-        `<button type="button" class="btn btn-primary order" data-act="add" aria-describedby="name-${esc(t.sku)}">У кошик</button></div>`;
+        `<button type="button" class="btn btn-primary order" data-act="add" aria-describedby="name-${esc(t.sku)}">У кошик</button>` + revsHTML(t) + '</div>';
     }
     return html + '</article>';
   }
@@ -2161,6 +2217,8 @@
       if (a === 'cart-inc' || a === 'cart-dec') { cartStep(act.closest('[data-key]').dataset.key, a === 'cart-inc' ? 1 : -1, a); return; }
       if (a === 'cart-rm') { cartRemove(act.closest('[data-key]').dataset.key); return; }
       if (a === 'cart-checkout') { cartCheckout(); return; }
+      if (a === 'review') { reviewStart(act); return; } // посилання відкривається саме
+      if (a === 'revs-all') { const sku = act.closest('.tea').dataset.sku; S.revAll = sku; const el = rerenderCard(sku); if (el) { const h = el.querySelector('.revs-h'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } return; }
       if (a === 'cart-copy') { cartCopy(act); return; }
       if (a === 'cart-clear') { cartClear(); return; }
       if (a === 'cart-undo') { cartUndo(); return; }
@@ -2404,6 +2462,7 @@
       const d = await loadTeas();
       const list = Array.isArray(d) ? d : (d.teas || d.items || d.data || []);
       M.teas = list.map(normTea).filter(t => t.sku && t.packs.length);
+      reviewsLoad(Array.isArray(d) ? [] : d.reviews);
       const f = await fotoP;
       if (f && typeof f === 'object') M.foto = { teas: f.teas && typeof f.teas === 'object' ? f.teas : {}, demo: Array.isArray(f.demo) ? f.demo : [] };
       const o = await opysP;
