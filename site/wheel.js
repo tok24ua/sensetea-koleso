@@ -615,7 +615,7 @@
   const askTeas = key => (M.loaded ? pool().filter(t => t.sectors.has(key)) : []);
   function askTipHTML(t) {
     const p0 = t.packs[0];
-    return `<button class="ask-tip" type="button" data-ask="tip" data-sku="${esc(t.sku)}"><span class="tip-l">Спробуй:</span> <b>${esc(t.display)}</b>` +
+    return `<button class="ask-tip" type="button" data-ask="tip" data-sku="${esc(t.sku)}"><span class="tip-l">Рекомендуємо:</span> <b>${esc(t.display)}</b>` +
       (p0 ? ` <span class="pr">· від ${p0.price} грн за ${p0.grams} г</span>` : '') + '</button>';
   }
   function askHTML(s, qi, tea) {
