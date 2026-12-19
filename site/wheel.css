@@ -278,6 +278,11 @@ img { max-width: 100%; }
 /* Центр: кружок-папір (.hub-fix вище) з монетою */
 /* Монета — як печатка: фактура відтиску (зерно туші, ледь нерівний край) і світліший відтінок дяньхуну на папері */
 .hub-coin { pointer-events: none; opacity: .78; -webkit-mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; mask: url("moneta-faktura.svg") center / 100% 100% no-repeat; }
+/* Друга картинка наліпки — над першою; «Платівка» перемикає між ними кольори монети, поки грає музика (м'яка зміна 0,6 с) */
+.hub-fix .hub-coin + .hub-coin { position: absolute; inset: 0; }
+.hub-coin { transition: opacity .6s ease; }
+.hub-coin.is-off { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .hub-coin { transition: none; } }
 .ov { fill: none; pointer-events: none; }
 .ov-focus { stroke: var(--puer); stroke-width: 3; }
 .ov-focus-in { stroke: var(--moloko); stroke-width: 1.5; }
