@@ -32,7 +32,9 @@
     // Фото чаїв: список у foto/foto.json (див. foto/README.md)
     fotoUrl: 'foto/foto.json',
     // Описи чаїв для картки: opysy.json (артикул або код серії → текст). Опис із таблиці (поле description) має перевагу.
-    opysyUrl: 'opysy.json'
+    opysyUrl: 'opysy.json',
+    // Залишок до стількох грамів включно — «Закінчується: останні порції» і в згорнутій картці (Юрій 19.12)
+    lowStockGrams: 100
   };
 
   /* ================= Дрібниці ================= */
@@ -2008,8 +2010,13 @@
     if (t.gaba) html += '<span class="gaba">GABA</span>';
     html += `<h3 class="tea-name" id="name-${esc(t.sku)}">${esc(t.display)}</h3>`;
     html += `<p class="meta"><span class="dot" style="background:${dot}" aria-hidden="true"></span>${esc(t.category.toLowerCase())}${t.year ? ', ' + esc(t.year) : ''}</p>`;
-    const nRev = reviewsOf(t).length;
-    if (t.availableGrams > 0 || nRev) html += `<p class="stock">${t.availableGrams > 0 ? `В наявності ${stockLabel(t.availableGrams)}` : ''}${t.availableGrams > 0 && nRev ? '<span aria-hidden="true"> · </span>' : ''}${nRev ? `<span class="rev-n">${nRev} ${revWord(nRev)}</span>` : ''}</p>`;
+    // Залишок — лише в розгорнутій картці (Юрій 19.12): у згорнутих не видно, скільки чаю є. Виняток — 100 г і менше
+    // (CONFIG.lowStockGrams): «Останні порції» дяньхуном на світлому дяньхуновому тлі, і в згорнутій теж (довше не влазить у рядок на 360 px).
+    const nRev = reviewsOf(t).length, low = t.availableGrams > 0 && t.availableGrams <= CONFIG.lowStockGrams, bits = [];
+    if (low) bits.push('<span class="low">Останні порції</span>');
+    if (open && t.availableGrams > 0) bits.push(`В наявності ${stockLabel(t.availableGrams)}`);
+    if (nRev) bits.push(`<span class="rev-n">${nRev} ${revWord(nRev)}</span>`);
+    if (bits.length) html += `<p class="stock">${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
     const opys = descOf(t);
     if (opys) html += `<p class="desc">${esc(opys)}</p>`;
     html += '<div class="tstate">';
