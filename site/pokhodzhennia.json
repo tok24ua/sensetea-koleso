@@ -1,5 +1,56 @@
 {
- "_про_файл": "Походження чаю для розгорнутої картки: китайська назва ієрогліфами (hanzi), фабрика (factory), регіон (region). Знімок із «Довідника» Головної таблиці 19.12.2026: колонки «Китайська назва» і «Виробник»; регіон — лише там, де «Довідник» його прямо називає (примітка або назва фабрики). Поля з таблиці (hanzi, factory, region у JSON вітрини) мають перевагу.",
+ "_про_файл": "Походження чаю для розгорнутої картки: китайська назва ієрогліфами (hanzi), фабрика (factory), регіон (region). Знімок із «Довідника» Головної таблиці 19.12.2026: колонки «Китайська назва» і «Виробник»; регіон — лише там, де «Довідник» його прямо називає (примітка або назва фабрики). Поля з таблиці (hanzi, factory, region у JSON вітрини) мають перевагу. Рік заснування фабрики (factories) — з відкритих джерел (Юрій 19.12), лише там, де два джерела сходяться; посилання поруч. Де року немає, на сторінці дужок немає.",
+ "factories": {
+  "Xiaguan": {
+   "founded": 1941,
+   "sources": [
+    "https://www.yunnanexploration.com/?p=10746",
+    "https://cha.com.ua/en/articles-en/xiaguan-tea-factory/"
+   ]
+  },
+  "TAETEA (Menghai)": {
+   "founded": 1940,
+   "sources": [
+    "https://yunnansourcing.com/collections/menghai-tea-factory-pu-erh/year-of-production_2025",
+    "https://chadao.blogspot.com/2007/07/meng-hai-tea-factory-very-short-history.html"
+   ]
+  },
+  "Fuhai": {
+   "founded": 1983,
+   "sources": [
+    "https://www.cnpp.cn/pinpai/4086084.html",
+    "https://www.yunnanexploration.com/?p=51736"
+   ]
+  },
+  "Haiwan": {
+   "founded": 1999,
+   "sources": [
+    "https://m.maigoo.com/brand/40980.html",
+    "https://www.yunnanexploration.com/?p=10758"
+   ]
+  },
+  "Mengku Rongshi": {
+   "founded": 1999,
+   "sources": [
+    "https://www.yunnanexploration.com/?p=10748",
+    "https://m.maigoo.com/company/17977.html"
+   ]
+  },
+  "Liming (Ba Jiao Ting)": {
+   "founded": 1964,
+   "sources": [
+    "https://yunnansourcing.com/collections/liming-tea-factory/year-of-production_2008",
+    "https://www.yunnanexploration.com/?p=51755"
+   ]
+  },
+  "Wuyi Star": {
+   "founded": 2001,
+   "sources": [
+    "https://m.maigoo.com/brand/13557.html",
+    "https://cn.chinadaily.com.cn/a/202109/23/WS614c345fa3107be4979ef29c.html"
+   ]
+  }
+ },
  "teas": {
   "SHU-019-23": {
    "hanzi": "紫金普洱茶（熟茶）",
