@@ -754,7 +754,8 @@
   /* ================= Картка з питанням ================= */
   // Над колесом — картка про сектор, що зараз під позначкою вгорі: питання (з cards.json → sectors[].ask, щоразу інше),
   // «Так, хочу» вибирає цей смак на колесі (те саме, що натиснути сектор) і повертає колесо до наступного, «Ні, далі» лише
-  // повертає, «Навмання» розкручує колесо до випадкового сектора. Чай-підказка — один із чаїв у наявності з цим смаком;
+  // повертає, «Навмання» розкручує колесо до випадкового сектора. Чай-підказка — один із чаїв у наявності з цим смаком,
+  // якого ще немає в кошику (Юрій 19.12, 18:32); якщо всі вже в кошику — без підказки. Змінився кошик — підказка теж;
   // натискання відкриває його картку (як вибір у пошуку). Колесо стоїть, поки над карткою миша або в ній фокус клавіатури.
   const ASK = { key: null, q: {}, tip: {}, lucky: false, tween: null, hover: false, focus: false, swapT: 0, sizeT: 0 };
   const inArc = (a, a0, a1) => (((a - a0) % 360) + 360) % 360 < a1 - a0;
@@ -779,7 +780,7 @@
       (tea ? askTipHTML(tea) : '');
   }
   function askRender(s) {
-    const box = $('#askIn'), teas = askTeas(s.key);
+    const box = $('#askIn'), cart = new Set(liveItems().map(i => i.sku)), teas = askTeas(s.key).filter(t => !cart.has(t.sku));
     const had = box.contains(document.activeElement) ? document.activeElement.dataset.ask : null;
     box.classList.remove('swap');
     box.innerHTML = askHTML(s, ASK.q[s.key] || 0, teas.length ? teas[(ASK.tip[s.key] || 0) % teas.length] : null);
@@ -1902,6 +1903,7 @@
       : `<p class="cart-min">Мінімальне замовлення — ${min} г чаю</p>`;
   }
   function cartPaint() {
+    if (ASK.key) askShow(true); // «Рекомендуємо» не пропонує чай, що вже в кошику
     const n = C.items.length, btn = $('#cartBtn');
     btn.hidden = !n;
     const sum = cartTotal();
