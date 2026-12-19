@@ -112,6 +112,19 @@ img { max-width: 100%; }
 .wheel-box { position: relative; touch-action: pan-y; }
 .wheel-box.drag { cursor: grabbing; }
 .wheel-spin { overflow: hidden; contain: paint; }
+/* Відгук на дотик (Юрій 19.12: «щоб було видно, що колесо зупинилось або крутиться»). Шар над колесом, що не крутиться
+   і не ловить дотики. Дотик пальцем — кільце-хвиля там, де торкнувся (колесо стало); що швидше колесо крутилось, то більша
+   хвиля. Крутіння пальцем чи мишею — крапка під пальцем і світлий слід-дуга по колу за останні 0,25 с; відпустив зі
+   змахом — слід ще мить тягнеться за колесом і гасне. Дяньхун на світлих стилях, молоко на «Платівці». */
+.touch-fx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--dianhong); }
+.wheel-box[data-styl="plativka"] .touch-fx { color: var(--moloko); }
+.fx-ripple { fill: currentColor; fill-opacity: .2; stroke: currentColor; stroke-opacity: .7; stroke-width: 2.5px; transform-box: fill-box; transform-origin: center; animation: fx-ripple .6s cubic-bezier(.2, .7, .3, 1) forwards; }
+.fx-trail { fill: none; stroke: currentColor; stroke-opacity: .3; stroke-width: 14px; stroke-linecap: round; transition: opacity .45s ease-out; }
+.fx-dot { fill: currentColor; fill-opacity: .2; stroke: currentColor; stroke-opacity: .6; stroke-width: 2px; transition: opacity .3s ease-out; }
+.fx-trail.fx-off, .fx-dot.fx-off { opacity: 0; }
+@keyframes fx-ripple { from { transform: scale(.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@keyframes fx-fade { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx-ripple { animation-name: fx-fade; } }
 .wheel-rot { position: relative; transform-origin: 50% 50%; will-change: transform; }
 /* Фактура (акварель і/або об'єм): готова картинка під колесом (wheel.js, «Акварельна фактура колеса»). Коли вона є (.tx),
    заливки сегментів прозорі й просвіти між ними показують папір сторінки. Вибраний сегмент лишається свого кольору. */

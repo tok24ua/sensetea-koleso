@@ -811,6 +811,72 @@
     b.addEventListener('pointerdown', () => rlPoke(false));
   }
 
+  /* ================= Відгук на дотик до колеса ================= */
+  // Юрій 19.12: людина має бачити, що дотик зупинив колесо, а рух пальцем його крутить. Шар #touchFx над колесом
+  // (не крутиться, дотиків не ловить): кільце-хвиля під пальцем; під час крутіння — крапка під пальцем і слід-дуга
+  // по колу за останні 0,25 с; відпустив зі змахом — слід ще мить тягнеться в бік обертання й гасне.
+  const FX = { trail: null, dot: null, pts: [], r: 0, w: 0, h: 0, rt: 0 };
+  const FX_NS = 'http://www.w3.org/2000/svg';
+  function fxEl(tag, cls) { const el = document.createElementNS(FX_NS, tag); el.setAttribute('class', cls); $('#touchFx').appendChild(el); return el; }
+  function fxLocal(e) {
+    const r = $('#wheelBox').getBoundingClientRect();
+    FX.w = r.width; FX.h = r.height;
+    $('#touchFx').setAttribute('viewBox', `0 0 ${f2(r.width)} ${f2(r.height)}`);
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+  function fxDown(e, moving) {
+    fxClear();
+    const [x, y] = fxLocal(e);
+    FX.pts = []; FX.r = 0;
+    if (e.pointerType === 'mouse') return; // миша зупиняє колесо вже наведенням; хвиля — для дотику пальцем
+    if (Math.hypot(x - FX.w / 2, y - FX.h / 2) > FX.w / 2) return; // поза колом
+    // хвиля з'являється через 70 мс: якщо за цей час палець пішов гортати сторінку, її не буде зовсім (fxClear)
+    FX.rt = setTimeout(() => {
+      const c = fxEl('circle', 'fx-ripple');
+      c.setAttribute('cx', f2(x)); c.setAttribute('cy', f2(y)); c.setAttribute('r', moving ? 54 : 36);
+      c.addEventListener('animationend', () => c.remove());
+      setTimeout(() => c.remove(), 900);
+    }, 70);
+  }
+  function fxArc(a0, a1, r) {
+    const cx = FX.w / 2, cy = FX.h / 2, p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+    let d = Math.max(-300, Math.min(300, a1 - a0)); // кут дуги зі знаком: + за годинниковою стрілкою
+    if (Math.abs(d) < 0.5) d = d < 0 ? -0.5 : 0.5;
+    const [x0, y0] = p(a1 - d), [x1, y1] = p(a1);
+    return `M${f2(x0)} ${f2(y0)}A${f2(r)} ${f2(r)} 0 ${Math.abs(d) > 180 ? 1 : 0} ${d > 0 ? 1 : 0} ${f2(x1)} ${f2(y1)}`;
+  }
+  function fxDrag(e) {
+    const [x, y] = fxLocal(e), cx = FX.w / 2, cy = FX.h / 2, R = FX.w / 2;
+    const a = Math.atan2(y - cy, x - cx) * 180 / Math.PI, now = performance.now();
+    FX.r = Math.max(R * 0.32, Math.min(R * 0.97, Math.hypot(x - cx, y - cy)));
+    FX.pts.push([now, a]);
+    while (FX.pts.length > 2 && now - FX.pts[0][0] > 250) FX.pts.shift();
+    // кут, пройдений за 0,25 с (з урахуванням переходу через ±180°)
+    let sweep = 0;
+    for (let i = 1; i < FX.pts.length; i++) sweep += ((FX.pts[i][1] - FX.pts[i - 1][1] + 540) % 360) - 180;
+    if (!FX.trail) { FX.trail = fxEl('path', 'fx-trail'); FX.dot = fxEl('circle', 'fx-dot'); FX.dot.setAttribute('r', 13); }
+    FX.trail.setAttribute('d', fxArc(a - sweep, a, FX.r));
+    FX.dot.setAttribute('cx', f2(x)); FX.dot.setAttribute('cy', f2(y));
+  }
+  function fxUp(vel) {
+    const t = FX.trail, dot = FX.dot;
+    FX.trail = FX.dot = null;
+    if (!t) return;
+    if (Math.abs(vel) > 30 && FX.pts.length && !reduceMotion.matches) {
+      // змах: слід ще мить тягнеться в бік обертання — видно, що колесо крутиться саме
+      const a = FX.pts[FX.pts.length - 1][1], ext = Math.max(-80, Math.min(80, vel * 0.12));
+      t.setAttribute('d', fxArc(a, a + ext, FX.r));
+    }
+    requestAnimationFrame(() => { t.classList.add('fx-off'); if (dot) dot.classList.add('fx-off'); });
+    setTimeout(() => { t.remove(); if (dot) dot.remove(); }, 600);
+  }
+  function fxClear() {
+    clearTimeout(FX.rt);
+    const fx = $('#touchFx');
+    if (fx) fx.textContent = '';
+    FX.trail = FX.dot = null;
+  }
+
   /* ================= Обертання колеса ================= */
   // Колесо повільно крутиться; швидкість — «Стоп · Повільно · Швидше» під колесом (вибір пам'ятає браузер).
   // Колесо можна крутнути пальцем або мишею: сильніший змах розкручує швидше, далі швидкість повертається до вибраної.
@@ -918,6 +984,7 @@
     box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') SP.hover = false; });
     box.addEventListener('pointerdown', e => {
       if (e.button > 0 || (e.target.closest && e.target.closest('#hubFix'))) return; // монета — кнопка рулетки, не ручка колеса
+      fxDown(e, Math.abs(SP.vel || 0) > 60 || RL.on || !!ASK.tween);
       SP.vel = null; ASK.lucky = false; ASK.tween = null; // дотик зупиняє розкручене колесо
       if (RL.on) rlCancel();
       SP.drag = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, a: ang(e), phi0: SP.phi, moved: false, skip: false, samples: [[performance.now(), SP.phi]] };
@@ -928,13 +995,14 @@
       if (!d.moved) {
         if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
         // палець пішов здебільшого вгору чи вниз — це гортання сторінки, колесо не чіпаємо
-        if (d.type !== 'mouse' && Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x)) { d.skip = true; return; }
+        if (d.type !== 'mouse' && Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x)) { d.skip = true; fxClear(); return; }
         d.moved = true; SP.vel = null; box.classList.add('drag'); hideTip();
         try { box.setPointerCapture(e.pointerId); } catch (err) { /* без захоплення теж працює */ }
         spinKick();
       }
       const a = ang(e);
       SP.phi += norm(a - d.a); d.a = a; spinApply();
+      fxDrag(e);
       const now = performance.now();
       d.samples.push([now, SP.phi]);
       while (d.samples.length > 2 && now - d.samples[0][0] > 100) d.samples.shift();
@@ -943,13 +1011,14 @@
       const d = SP.drag;
       if (!d || d.id !== e.pointerId) return;
       SP.drag = null; box.classList.remove('drag');
-      if (!d.moved) return;
+      if (!d.moved) { fxUp(0); return; }
       suppressClick = true; setTimeout(() => { suppressClick = false; }, 400); // це було крутіння, а не натискання на смак
       if (e.type === 'pointercancel') { SP.phi = d.phi0; spinApply(); spinKick(); return; } // браузер забрав жест на гортання
       const [t0, p0] = d.samples[0], [t1, p1] = d.samples[d.samples.length - 1];
       let v = t1 > t0 ? norm(p1 - p0) / ((t1 - t0) / 1000) : 0;
       if (performance.now() - t1 > 80) v = 0; // палець зупинився перед тим, як відпустити
       SP.vel = Math.max(-1440, Math.min(1440, v)); SP.hold = 0;
+      fxUp(SP.vel);
       spinKick();
     };
     box.addEventListener('pointerup', end);
