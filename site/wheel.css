@@ -305,6 +305,21 @@ img { max-width: 100%; }
 .tea:not(.open) .desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .stock { margin: 4px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+/* Відгуки про чай (Юрій 19.12): у розгорнутій картці після «У кошик» — цитати з лівою смугою настою, підпис і дата
+   дрібніше, відповідь SenseTea під цитатою; у згорнутій — лише число відгуків біля залишку */
+.rev-n { white-space: nowrap; }
+.revs { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.revs-h { margin: 0 0 10px; font: 700 19px/24px var(--display); color: var(--puer); }
+.rev { margin: 0 0 14px; padding: 2px 0 2px 14px; border-left: 3px solid var(--nastii); }
+.rev blockquote { margin: 0; }
+.rev blockquote p { margin: 0; font-size: 17px; line-height: 25px; color: var(--puer); overflow-wrap: anywhere; }
+.rev figcaption { margin-top: 6px; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.rev-reply { margin: 8px 0 0; font-size: 15px; line-height: 21px; color: var(--t82); }
+.rev-reply b { color: var(--dianhong); font-weight: 600; }
+.revs-empty { margin: 0 0 12px; font-size: 15px; line-height: 21px; color: var(--t82); }
+.revs-all { display: block; margin: -4px 0 12px; }
+.rev-add { width: 100%; }
+@media (min-width: 768px) { .rev-add { width: auto; } }
 .dot { width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(43, 29, 22, .18); }
 .tstate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
 .seal-sm { gap: 8px; }
