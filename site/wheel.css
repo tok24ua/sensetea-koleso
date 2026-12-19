@@ -196,7 +196,7 @@ img { max-width: 100%; }
 .player { margin: 12px 0 0; padding: 10px 10px 8px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
 .player[hidden] { display: none; }
 .pl-title { margin: 0 0 6px; font: 700 18px/22px var(--display); color: var(--puer); }
-.pl-frame { display: block; width: 100%; height: 42px; border: 0; border-radius: 4px; background: var(--moloko); }
+.pl-frame { display: block; width: 100%; height: 120px; border: 0; border-radius: 4px; background: var(--moloko); } /* великий плеєр Bandcamp без обкладинки й списку треків (Юрій 19.12, 17:52) */
 .pl-hide { display: none; }
 /* Плеєр під рукою (Юрій 19.12): поки музику вмикали, а плеєр пішов з екрана, він плаває внизу. На телефоні — над
    кнопками внизу екрана, на комп'ютері — у лівому нижньому куті. «×» ховає його, музика грає далі. */
