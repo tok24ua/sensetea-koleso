@@ -19,6 +19,8 @@
     brewGrams: 5,
     // Фасування, вибране у відкритій картці чаю, поки покупець не вибрав інше (якщо в чаю таке є)
     defaultGrams: 50,
+    // Мінімальне замовлення, грн (Юрій 19.12): кошик показує поріг і скільки ще бракує. 0 — без порогу.
+    minOrder: 500,
     demoNote: '', // @demo-note
     // Монета в центрі колеса: пласка дяньхунова з гаслом, як печатка (вибір Олега 18.12, варіант В).
     // Об'ємна без гасла: 'koleso-moneta.webp'
@@ -545,14 +547,18 @@
   // дає вбудовувати свій плеєр і грає трек з дозволу видавця. Плеєр вантажиться лише тоді, коли вибрано «Платівку»;
   // перемкнув стиль — плеєр прибирається разом із музикою. Сам не вмикається: «Play» натискає людина.
   const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/track=2532741141/size=large/bgcol=f3ebdd/linkcol=8c3b24/tracklist=false/artwork=small/transparent=true/';
+  // Плеєр з'являється, коли вперше вибирають «Платівку», і далі до кінця відвідування не зникає в жодному стилі,
+  // щоб музика не переривалась (Юрій 19.12). Поки «Платівку» не вибирали, Bandcamp не вантажиться зовсім.
+  const PL_KEY = 'sensetea-pleier';
   function plShow(scroll) {
     const p = $('#player'), f = $('#plFrame');
     if (!p || !f) return;
-    const on = !!STYLES[STYL].vinyl;
-    p.hidden = !on;
-    if (on && f.getAttribute('src') !== PL_SRC) f.setAttribute('src', PL_SRC);
-    if (!on && f.getAttribute('src') !== 'about:blank') f.setAttribute('src', 'about:blank'); // музика зупиняється разом із плеєром
-    if (on && scroll) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    const vinyl = !!STYLES[STYL].vinyl;
+    let seen = vinyl;
+    try { if (vinyl) sessionStorage.setItem(PL_KEY, '1'); else seen = sessionStorage.getItem(PL_KEY) === '1'; } catch (e) { seen = vinyl || !p.hidden; }
+    p.hidden = !seen;
+    if (seen && f.getAttribute('src') !== PL_SRC) f.setAttribute('src', PL_SRC); // той самий src — плеєр не перезавантажується
+    if (vinyl && scroll) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
 
   /* ================= Монета в центрі ================= */
@@ -1358,6 +1364,15 @@
     }
     return h + `<button type="button" class="linkbtn ci-rm" data-act="cart-rm" aria-label="Прибрати: ${label}">Прибрати</button></li>`;
   }
+  // Мінімальне замовлення (Юрій 19.12): у кошику завжди видно поріг, а поки сума менша — скільки бракує.
+  // «Оформити» не блокуємо: на сторінці немає сірих, недоступних кнопок, а замовлення й так підтверджують у Telegram.
+  function cartMinHTML() {
+    const min = CONFIG.minOrder || 0, sum = cartTotal();
+    if (!min) return '';
+    return sum < min
+      ? `<p class="cart-min is-short">Мінімальне замовлення — ${min} грн. Додай чаю ще на <b>${min - sum} грн</b></p>`
+      : `<p class="cart-min">Мінімальне замовлення — ${min} грн</p>`;
+  }
   function cartPaint() {
     const n = C.items.length, btn = $('#cartBtn');
     btn.hidden = !n;
@@ -1369,7 +1384,7 @@
     if (!n) {
       body.innerHTML = C.undo
         ? '<div class="cart-empty"><p>Кошик очищено</p><div class="cart-empty-acts"><button type="button" class="btn btn-outline" data-act="cart-undo">Повернути</button><button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div></div>'
-        : '<div class="cart-empty"><p>Кошик порожній. Обери чай на колесі</p><button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div>';
+        : `<div class="cart-empty"><p>Кошик порожній. Обери чай на колесі</p>${CONFIG.minOrder ? `<p class="cart-min">Мінімальне замовлення — ${CONFIG.minOrder} грн</p>` : ''}<button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div>`;
       foot.hidden = true; foot.innerHTML = '';
       return;
     }
@@ -1378,7 +1393,7 @@
     const live = liveItems();
     foot.hidden = false;
     foot.innerHTML = live.length
-      ? `<p class="cart-total">Разом: <b>${cartTotal()} грн</b></p>` +
+      ? `<p class="cart-total">Разом: <b>${cartTotal()} грн</b></p>` + cartMinHTML() +
         `<p class="cart-fine">Доставку й наявність підтверджуємо в Telegram.${CONFIG.orderTelegram ? '' : ' Текст замовлення скопіюється: встав його в чат.'}</p>` +
         `<div class="cart-acts"><a class="btn btn-primary" data-act="cart-checkout" href="${esc(cartHref())}" target="_blank" rel="noopener">${TG_ICON}Оформити в Telegram</a>` +
         '<button type="button" class="btn btn-outline" data-act="cart-copy">Скопіювати артикули</button></div>'
@@ -1639,6 +1654,15 @@
     document.documentElement.classList.add('locked');
     $('#viewer [data-act="viewer-close"]').focus({ preventScroll: true });
     track('foto_open', { sku, index: V.i + 1 });
+  }
+  // Фото в перегляді вписане в рамку (object-fit: contain), тож порожні поля довкола нього — теж елемент img.
+  // Натискання на такі поля, як і на будь-яке місце поза самим фото й кнопками, закриває перегляд (Юрій 19.12).
+  function onPhoto(img, e) {
+    const r = img.getBoundingClientRect(), w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h || !r.width || !r.height) return true;
+    const k = Math.min(r.width / w, r.height / h), dw = w * k, dh = h * k;
+    const x = e.clientX - r.left - (r.width - dw) / 2, y = e.clientY - r.top - (r.height - dh) / 2;
+    return x >= 0 && y >= 0 && x <= dw && y <= dh;
   }
   function viewerClose() {
     if (!V.open) return;
@@ -2023,7 +2047,7 @@
     if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
     const t = e.target;
     if (t.closest('#hubFix')) { rlSpin(); return; }
-    if (V.open && t.closest('#viewer') && !t.closest('button, img')) { viewerClose(); return; }
+    if (V.open && t.closest('#viewer') && !t.closest('button') && !(t.closest('img') && onPhoto(t, e))) { viewerClose(); return; }
     if (C.open && t.closest('#cartScrim')) { cartClose(); return; }
     const seg = t.closest('#wheel .seg[role="button"]');
     if (seg) { onSeg(seg); return; }
