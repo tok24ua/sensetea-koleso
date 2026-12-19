@@ -1191,7 +1191,8 @@
   /* ================= Кошик ================= */
   // Позиція = артикул + фасування. Зберігається в браузері 30 днів; ціни й наявність звіряються з таблицею під час кожного відкриття сторінки.
   const CART_KEY = 'sensetea-koshyk-v1', CART_DAYS = 30, CART_MAX = 99;
-  const C = { items: [], open: false, back: null, undo: null, undoT: 0, snackFn: null };
+  const C = { items: [], open: false, back: null, undo: null, undoT: 0, snackFn: null, note: '', promo: '' };
+  const NOTE_MAX = 500, PROMO_MAX = 30;
   const lineKey = it => `${it.sku}|${it.grams}`;
   const lineLabel = it => `${it.name}, ${packLabel(it)}`;
   const skuLine = (sku, p, qty) => `${sku} - ${packLabel(p)}, ${qty} шт`;
@@ -1203,7 +1204,7 @@
   function cartSave() {
     try {
       if (!C.items.length) { localStorage.removeItem(CART_KEY); return; }
-      localStorage.setItem(CART_KEY, JSON.stringify({ v: 1, saved: Date.now(),
+      localStorage.setItem(CART_KEY, JSON.stringify({ v: 1, saved: Date.now(), note: C.note, promo: C.promo,
         items: C.items.map(i => ({ sku: i.sku, grams: i.grams, qty: i.qty, name: i.name, price: i.price, whole: i.whole })) }));
     } catch (e) { /* без сховища кошик живе до закриття вкладки */ }
   }
@@ -1214,6 +1215,8 @@
       if (!(Date.now() - Number(d.saved) < CART_DAYS * 864e5)) { localStorage.removeItem(CART_KEY); return; }
       C.items = d.items.filter(i => i && i.sku && Number(i.grams) > 0 && Number(i.qty) > 0).slice(0, 50)
         .map(i => ({ sku: String(i.sku), grams: Number(i.grams), qty: Math.min(CART_MAX, Math.floor(Number(i.qty))), name: String(i.name || i.sku), price: Number(i.price) || 0, whole: !!i.whole }));
+      C.note = typeof d.note === 'string' ? d.note.slice(0, NOTE_MAX) : '';
+      C.promo = typeof d.promo === 'string' ? d.promo.slice(0, PROMO_MAX) : '';
     } catch (e) { C.items = []; }
   }
   function cartLive(it) {
@@ -1320,10 +1323,73 @@
     sayNow(`Кошик повернуто: ${C.items.length} ${posWord(C.items.length)}`);
     $('#cartTitle').focus({ preventScroll: true });
   }
+  const promoClean = () => C.promo.trim().replace(/\s+/g, '').toUpperCase();
   function cartText() {
-    const live = liveItems();
+    const live = liveItems(), promo = promoClean(), note = C.note.trim();
     return 'Вітаю. Хочу замовити:\n' + live.map((i, k) => `${k + 1}. ${i.name}, ${i.sku}, ${packLabel(i)} × ${i.qty} — ${i.price * i.qty} грн`).join('\n') +
-      `\nРазом: ${cartTotal()} грн`;
+      `\nРазом: ${cartTotal()} грн` + (promo ? `\nПромокод: ${promo}` : '') + (note ? `\nКоментар: ${note}` : '');
+  }
+  /* Промокод і коментар (Юрій 19.12). Обидва йдуть у текст замовлення. Промокод сайт не перевіряє: список кодів не має
+     потрапляти на публічну сторінку, знижку за кодом рахують у чаті. Поля створюються один раз і переносяться між
+     перемальовуваннями кошика, щоб не губити набраний текст і курсор. */
+  const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let cartExtraEl = null, saveT = 0, rec = null;
+  function cartExtra() {
+    if (cartExtraEl) return cartExtraEl;
+    const el = document.createElement('div'); el.className = 'cart-extra';
+    el.innerHTML = '<div class="cx-field"><label class="cx-l" for="cartPromo">Промокод</label>' +
+      `<input class="cx-in" id="cartPromo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="${PROMO_MAX}">` +
+      '<p class="cx-hint" id="cartPromoHint" hidden>Знижку за промокодом врахуємо в чаті під час оформлення</p></div>' +
+      '<div class="cx-field"><label class="cx-l" for="cartNote">Коментар <span>(не обов\'язково)</span></label>' +
+      `<textarea class="cx-in cx-note" id="cartNote" rows="3" maxlength="${NOTE_MAX}" placeholder="Наприклад, побажання до замовлення чи пакування"></textarea>` +
+      (SPEECH ? '<div class="cx-row"><button type="button" class="btn btn-outline cx-mic" data-act="cart-mic" aria-pressed="false">Надиктувати</button>' +
+        '<p class="cx-hint" id="cartMicSay" aria-live="polite" hidden></p></div>' : '') + '</div>';
+    const promo = el.querySelector('#cartPromo'), note = el.querySelector('#cartNote');
+    promo.value = C.promo; note.value = C.note;
+    el.querySelector('#cartPromoHint').hidden = !promoClean();
+    promo.addEventListener('input', () => { C.promo = promo.value.slice(0, PROMO_MAX); el.querySelector('#cartPromoHint').hidden = !promoClean(); cartExtraSaved(); });
+    note.addEventListener('input', () => { C.note = note.value.slice(0, NOTE_MAX); cartExtraSaved(); });
+    cartExtraEl = el;
+    return el;
+  }
+  // Текст набирається — зберігаємо із затримкою і одразу оновлюємо посилання «Оформити» (у ньому текст замовлення)
+  function cartExtraSaved() {
+    clearTimeout(saveT); saveT = setTimeout(cartSave, 400);
+    const a = $('#cartFoot [data-act="cart-checkout"]'); if (a) a.href = cartHref();
+  }
+  // Надиктувати коментар: розпізнавання мови в самому браузері (Chrome, Edge, Safari). У Firefox кнопки немає —
+  // там лишається мікрофон на клавіатурі телефона. Голос розпізнає служба браузера (Google чи Apple).
+  function micSay(text) { const p = $('#cartMicSay'); if (!p) return; p.textContent = text || ''; p.hidden = !text; }
+  function micBtn(on) { const b = $('#cart [data-act="cart-mic"]'); if (!b) return; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Зупинити' : 'Надиктувати'; }
+  function cartMic() {
+    if (!SPEECH) return;
+    if (rec) { rec.stop(); return; }
+    const note = $('#cartNote'); if (!note) return;
+    const base = note.value.replace(/\s+$/, ''), sep = base ? ' ' : '';
+    let done = '';
+    try { rec = new SPEECH(); } catch (e) { rec = null; snack('Браузер не дав увімкнути мікрофон. Спробуй мікрофон на клавіатурі'); return; }
+    rec.lang = 'uk-UA'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      let fin = '', mid = '';
+      for (let k = 0; k < e.results.length; k++) { const r = e.results[k]; if (r.isFinal) fin += r[0].transcript; else mid += r[0].transcript; }
+      done = fin;
+      note.value = (base + sep + (fin + mid).trim()).slice(0, NOTE_MAX);
+      C.note = note.value; cartExtraSaved();
+    };
+    rec.onerror = e => {
+      const m = { 'not-allowed': 'Немає доступу до мікрофона. Дозволь його в браузері або натисни мікрофон на клавіатурі',
+        'service-not-allowed': 'Браузер не дозволяє розпізнавати голос. Спробуй мікрофон на клавіатурі',
+        'no-speech': 'Не чую голосу. Спробуй ще раз', 'audio-capture': 'Не знайшов мікрофон',
+        'network': 'Немає зв\'язку для розпізнавання голосу', 'language-not-supported': 'Браузер не розпізнає українську. Спробуй мікрофон на клавіатурі' }[e.error];
+      if (m) snack(m);
+    };
+    rec.onend = () => {
+      rec = null; micBtn(false); micSay('');
+      if (done) { note.value = (base + sep + done.trim()).slice(0, NOTE_MAX); C.note = note.value; cartExtraSaved(); }
+    };
+    try { rec.start(); } catch (e) { rec = null; return; }
+    micBtn(true); micSay('Слухаю. Говори, а потім натисни «Зупинити»');
+    track('voice_note', { place: 'cart' });
   }
   // Знак Telegram на кнопці оформлення в кошику — виняток із правила «іконок бренд не має» (рішення Юрія 18.12)
   const TG_ICON = '<svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#2AABEE"/>' +
@@ -1439,7 +1505,7 @@
     return h + `<button type="button" class="linkbtn ci-rm" data-act="cart-rm" aria-label="Прибрати: ${label}">Прибрати</button></li>`;
   }
   // Мінімальне замовлення — за вагою (Юрій 19.12): у кошику завжди видно поріг, а поки чаю менше — скільки грамів бракує.
-  // «Оформити» не блокуємо: на сторінці немає сірих, недоступних кнопок, а замовлення й так підтверджують у Telegram.
+  // «Оформити» не блокуємо: на сторінці немає сірих, недоступних кнопок, а замовлення все одно приймає людина в чаті.
   function cartMinHTML() {
     const min = CONFIG.minOrderGrams || 0, g = cartGrams();
     if (!min) return '';
@@ -1464,13 +1530,16 @@
       foot.hidden = true; foot.innerHTML = '';
       return;
     }
+    const act = document.activeElement, keep = cartExtraEl && cartExtraEl.contains(act) ? { el: act, a: act.selectionStart, b: act.selectionEnd } : null;
     body.innerHTML = `<ul class="ci-list">${C.items.map(cartItemHTML).join('')}</ul>` +
-      '<button type="button" class="linkbtn cart-clear" data-act="cart-clear">Очистити кошик</button>';
+      '<button type="button" class="linkbtn cart-clear" data-act="cart-clear">Очистити кошик</button><div data-slot="extra"></div>';
+    body.querySelector('[data-slot="extra"]').replaceWith(cartExtra());
+    if (keep) { keep.el.focus({ preventScroll: true }); try { keep.el.setSelectionRange(keep.a, keep.b); } catch (e) { /* не текстове поле */ } }
     const live = liveItems();
     foot.hidden = false;
     foot.innerHTML = live.length
       ? `<p class="cart-total">Разом: <b>${cartTotal()} грн</b></p>` + cartMinHTML() +
-        `<p class="cart-fine">Доставку й наявність підтверджуємо в Telegram.${CONFIG.orderTelegram ? '' : ' Текст замовлення скопіюється: встав його в чат.'}</p>` +
+        (CONFIG.orderTelegram ? '' : '<p class="cart-fine">Текст замовлення скопіюється: встав його в чат.</p>') +
         `<div class="cart-acts"><a class="btn btn-primary" data-act="cart-checkout" href="${esc(cartHref())}" target="_blank" rel="noopener">${TG_ICON}Оформити в Telegram</a>` +
         '<button type="button" class="btn btn-outline" data-act="cart-copy">Скопіювати артикули</button></div>'
       : '<p class="cart-fine">Цих чаїв зараз немає в наявності</p>';
@@ -1488,6 +1557,7 @@
   }
   function cartClose() {
     if (!C.open) return;
+    if (rec) rec.stop(); // закрили кошик — мікрофон вимикаємо
     C.open = false;
     C.undo = null;
     $('#cart').hidden = true;
@@ -2222,6 +2292,7 @@
       if (a === 'review') { reviewStart(act); return; } // посилання відкривається саме
       if (a === 'revs-all') { const sku = act.closest('.tea').dataset.sku; S.revAll = sku; const el = rerenderCard(sku); if (el) { const h = el.querySelector('.revs-h'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } return; }
       if (a === 'cart-copy') { cartCopy(act); return; }
+      if (a === 'cart-mic') { cartMic(); return; }
       if (a === 'cart-clear') { cartClear(); return; }
       if (a === 'cart-undo') { cartUndo(); return; }
       if (a === 'snack') { snackAction(); return; }
