@@ -2384,7 +2384,26 @@
     return html + '</article>';
   }
 
+  // Юрій 19.12, 18:37 (відео): коли список чаїв прогорнуто вниз, вибір смаку смикав сторінку — список ставав коротшим,
+  // браузер підтягував сторінку, і липка колонка з колесом їхала разом із нею. Тепер на комп'ютері, якщо заголовок списку вже
+  // пішов за верхній край екрана, після нового вибору список стає на свій початок (пошук, вибрані смаки, «Чаї в наявності · N»),
+  // а колесо не рухається: на час перемальовування висота сторінки тримається, тож браузер нічого не підтягує, а права
+  // колонка завжди не нижча за вікно (wheel.css), тож коротший список не виштовхує колесо вгору.
+  const LIST = { key: '' };
+  const listKey = () => [S.stan || '', S.mode, S.sel.join(','), S.types.join(','), S.gaba ? 1 : 0, S.found || ''].join('|');
   function renderResults() {
+    const title = $('#resultsTitle'), key = listKey();
+    const jump = M.loaded && !!LIST.key && key !== LIST.key && window.innerWidth >= 960 && title.getBoundingClientRect().top < 0;
+    if (M.loaded) LIST.key = key;
+    if (jump) document.body.style.minHeight = document.documentElement.scrollHeight + 'px';
+    paintResults();
+    if (jump) {
+      // обидві колонки — з верхнього краю, як колесо (липке, top: 8px): угорі пошук, вибрані смаки, «Чаї в наявності · N»
+      window.scrollTo(0, Math.max(0, $('.cols').getBoundingClientRect().top + window.scrollY - 8));
+      document.body.style.minHeight = '';
+    }
+  }
+  function paintResults() {
     const box = $('#results'), title = $('#resultsTitle');
     if (M.failed) {
       title.textContent = 'Чаї в наявності';
