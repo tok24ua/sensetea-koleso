@@ -2202,16 +2202,25 @@
     const o = M.orig[t.sku] || {};
     const pick = k => String(t[k] || o[k] || '').trim();
     const hanzi = pick('hanzi'), factory = pick('factory'), region = pick('region');
+    // Рік заснування фабрики (Юрій 19.12): колонка таблиці factoryYear має перевагу, інакше — довідка factories у pokhodzhennia.json
+    const fy = Number(t.factoryYear || o.factoryYear || ((M.fab || {})[factory] || {}).founded) || 0;
+    const founded = fy >= 1700 && fy <= new Date().getFullYear() ? fy : 0;
     let tr = translit(t.pinyin);
     if (tr && normCy(t.name).includes(normCy(tr))) tr = null; // назва чаю вже і є цією транскрипцією
-    return { hanzi, factory, region, tr };
+    return { hanzi, factory, region, tr, founded };
   }
   let regionsAll = null;
   const allRegions = () => (regionsAll === null && M.loaded ? (regionsAll = M.teas.every(t => originOf(t).region)) : !!regionsAll);
+  // «Xiaguan (з 1941 року)»; якщо в назві вже є дужки — рік у тих самих: «TAETEA (Menghai, з 1940 року)»
+  function factoryHTML(name, year) {
+    if (!year) return esc(name);
+    const y = `з ${year} року`, m = /^(.*)\(([^()]*)\)\s*$/.exec(name);
+    return m ? `${esc(m[1])}(${esc(m[2])}<span class="fy">, ${y}</span>)` : `${esc(name)} <span class="fy">(${y})</span>`;
+  }
   function originHTML(t) {
     const o = originOf(t), rows = [];
     if (o.tr || o.hanzi) rows.push(['Китайська назва', [o.tr ? esc(o.tr) : '', o.hanzi ? `<span class="hz" lang="zh">${esc(o.hanzi)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>')]);
-    if (o.factory) rows.push(/^farm/i.test(o.factory) ? ['Виробництво', 'фермерське'] : ['Фабрика', esc(o.factory)]);
+    if (o.factory) rows.push(/^farm/i.test(o.factory) ? ['Виробництво', 'фермерське'] : ['Фабрика', factoryHTML(o.factory, o.founded)]);
     // Регіон — лише коли він є в усіх чаїв на сайті (Юрій 19.12: «поки не вказуємо, якщо в нас нема всіх регіонів»).
     // Щойно Олег заповнить регіони для всіх, рядок з'явиться сам.
     if (o.region && allRegions()) rows.push(['Регіон', esc(o.region)]);
@@ -2936,6 +2945,7 @@
       if (o && o.teas && typeof o.teas === 'object') M.opys = o.teas;
       const og = await origP;
       if (og && og.teas && typeof og.teas === 'object') M.orig = og.teas;
+      if (og && og.factories && typeof og.factories === 'object') M.fab = og.factories;
       M.loaded = true;
     } catch (e) {
       M.failed = true;
