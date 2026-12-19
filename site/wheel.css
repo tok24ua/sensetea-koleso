@@ -694,6 +694,12 @@ html.locked { overflow: hidden; }
   .wheel-head .spin-me { font-size: 18px; line-height: 24px; }
   .wheel-head .mode { min-height: 40px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
 }
+/* Планшет лежачи й сенсорні ноутбуки: та сама широка розкладка, але цілі для пальця від 44 px (перевірка 19.12: на iPad
+   лежачи «Швидкий вибір» і «Для знавців» були 40 px, «Рекомендуємо: …» — 28 px). Миша лишає компактні розміри. */
+@media (min-width: 960px) and (pointer: coarse) {
+  .wheel-head .mode { min-height: 44px; }
+  .ask-tip { min-height: 44px; }
+}
 @container (min-width: 380px) {
   .ask-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
   .ask-text { display: contents; }
@@ -740,6 +746,10 @@ html.nich {
   --paper: linear-gradient(180deg, #403128, #3b2d24 55%, #372921);
   color-scheme: dark;
 }
+/* Світлі сталі тла денного вигляду, на яких уночі кремовий текст зникав (перевірка 19.12): «Чай закінчується» (було 1 : 1,
+   тепер 11,7 : 1 на картці), мікрофон у коментарі під мишею (світле коло, кремовий значок) */
+html.nich .stock .low { background: rgba(233, 214, 184, .14); }
+@media (hover: hover) and (pointer: fine) { html.nich .cx-mic:hover { background: rgba(233, 214, 184, .14); } }
 /* Поки нічна шапка не підставилась — денної не показуємо (без блимання) */
 html.nich-wait .hero .scene, html.nich-wait .hero .coin { visibility: hidden; }
 html.nich .hero::before { background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(var(--bg-rgb), .62) 0, rgba(var(--bg-rgb), 0) 100%), linear-gradient(180deg, rgba(var(--bg-rgb), 0) 30%, rgba(var(--bg-rgb), .7) 72%, var(--moloko) 100%); }
