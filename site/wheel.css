@@ -362,10 +362,19 @@ img { max-width: 100%; }
 /* ---- Кошик: кнопка — контур на папері, панель — папір depth-1, «Оформити» — кераміка ---- */
 .cart-btn { flex: none; height: 48px; box-shadow: 0 0 0 4px var(--moloko), var(--depth-1); }
 .cart-btn[hidden] { display: none; }
-/* Кнопка кошика — знак кошика замість слова (рішення Юрія 19.12) і кількість позицій у кружечку */
-.cart-btn { position: relative; width: 56px; height: 56px; padding: 0; border-radius: 50%; justify-content: center; }
-.cart-ico { width: 26px; height: 26px; color: var(--dianhong); }
-.cart-n { position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--dianhong); color: var(--moloko); font: 700 14px/24px var(--text); text-align: center; box-shadow: 0 0 0 2px var(--moloko); }
+/* Кнопка кошика (Юрій 19.12): знак кошика з кількістю позицій у кружечку і сума «Товару на 1170 грн».
+   «Товару», а не «чаю»: згодом буде не лише чай. На телефоні напис у два рядки, щоб поруч влазила «Показати чаї». */
+.cart-btn { position: relative; height: 56px; padding: 0 16px 0 12px; gap: 16px; border-radius: 28px; justify-content: flex-start; }
+.cart-ico-w { position: relative; display: block; flex: none; width: 28px; height: 28px; }
+.cart-ico { display: block; width: 28px; height: 28px; color: var(--dianhong); }
+.cart-n { position: absolute; top: -10px; right: -8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--dianhong); color: var(--moloko); font: 700 14px/24px var(--text); text-align: center; box-shadow: 0 0 0 2px var(--card); }
+.cart-sum { display: grid; text-align: left; white-space: nowrap; }
+.cart-sum-l { font: 500 14px/17px var(--text); color: var(--puer); }
+.cart-sum b { font: 700 17px/20px var(--text); color: var(--dianhong); }
+@media (min-width: 560px) {
+  .cart-sum { display: block; }
+  .cart-sum-l { font-size: 16px; line-height: 20px; }
+}
 html.has-cart .foot { padding-bottom: 120px; }
 .snack { position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: max-content; max-width: min(460px, calc(100% - 32px)); padding: 10px 14px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--depth-1), 0 12px 28px -12px rgba(43, 29, 22, .4); font-size: 16px; line-height: 22px; font-weight: 500; color: var(--puer); }
 .snack[hidden], .snack-act[hidden] { display: none; }
