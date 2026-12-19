@@ -35,7 +35,7 @@
     opysyUrl: 'opysy.json',
     // Походження чаю для розгорнутої картки (Юрій 19.12): ієрогліфи, фабрика, регіон — знімок «Довідника»; поля з таблиці мають перевагу
     originUrl: 'pokhodzhennia.json',
-    // Залишок до стількох грамів включно — «Останні порції» і в згорнутій картці (Юрій 19.12)
+    // Залишок до стількох грамів включно — «Чай закінчується» в картці (Юрій 19.12, 17:24); більше залишку не показуємо
     lowStockGrams: 100,
     // «Платівка»: темп для пульсу кільця довкола монети (Юрій 19.12). Bandcamp не дає ні темпу, ні знати, що грає,
     // тож це наближення: близько 76 ударів за хвилину. Грає весь альбом «Changing Light» (8 треків, 34:28) —
@@ -1583,11 +1583,11 @@
     sayNow(mg ? `${msg}. ${mg.text}` : msg);
     if (mg) snack(mg.text);
   }
-  // «Більше немає»: скільки є на складі й скільки вже в кошику
+  // «Більше немає»: без цифр складу — залишків покупцю не показуємо (Юрій 19.12, 17:24)
   function noMoreText(t, sku) {
     if (!t || !t.availableGrams) return 'Більше немає в наявності';
-    const inCart = C.items.filter(i => i.sku === sku && !i.gone).reduce((a, i) => a + i.grams * i.qty, 0);
-    return `Більше немає: на складі ${stockLabel(t.availableGrams)}${inCart ? `, у кошику вже ${stockLabel(inCart)}` : ''}`;
+    const inCart = C.items.some(i => i.sku === sku && !i.gone);
+    return inCart ? 'Більше немає: у кошику вже весь залишок цього чаю' : 'Більше немає в наявності';
   }
   function cartRemove(key) {
     const k = C.items.findIndex(i => lineKey(i) === key);
@@ -2192,12 +2192,6 @@
 
   // Опис чаю: з таблиці (description), інакше з opysy.json — за артикулом, потім за кодом серії. Згорнута картка показує
   // один рядок із трикрапкою, розгорнута — увесь текст (до 150 знаків, 4–5 рядків на телефоні).
-  // Залишок на складі (availableGrams із таблиці): до 1 кг — у грамах, від 1 кг — у кілограмах з однією цифрою після коми.
-  function stockLabel(g) {
-    if (g < 1000) return `${Math.round(g)} г`;
-    const kg = Math.round(g / 100) / 10;
-    return `${String(kg).replace('.', ',')} кг`;
-  }
   const descOf = t => t.description || M.opys[t.sku] || M.opys[t.series] || '';
 
   /* ================= Походження чаю (Юрій 19.12) =================
@@ -2344,11 +2338,10 @@
     if (t.gaba) html += '<span class="gaba">GABA</span>';
     html += `<h3 class="tea-name" id="name-${esc(t.sku)}">${esc(t.display)}</h3>`;
     html += `<p class="meta"><span class="dot" style="background:${dot}" aria-hidden="true"></span>${esc(t.category.toLowerCase())}${t.year ? ', ' + esc(t.year) : ''}</p>`;
-    // Залишок — лише в розгорнутій картці (Юрій 19.12): у згорнутих не видно, скільки чаю є. Виняток — 100 г і менше
-    // (CONFIG.lowStockGrams): «Останні порції» дяньхуном на світлому дяньхуновому тлі, і в згорнутій теж (довше не влазить у рядок на 360 px).
+    // Залишку покупцю не показуємо (Юрій 19.12, 17:24). Лише 100 г і менше (CONFIG.lowStockGrams) — «Чай закінчується»
+    // дяньхуном на світлому дяньхуновому тлі, у згорнутій і розгорнутій картці.
     const nRev = reviewsOf(t).length, low = t.availableGrams > 0 && t.availableGrams <= CONFIG.lowStockGrams, bits = [];
-    if (low) bits.push('<span class="low">Останні порції</span>');
-    if (open && t.availableGrams > 0) bits.push(`В наявності ${stockLabel(t.availableGrams)}`);
+    if (low) bits.push('<span class="low">Чай закінчується</span>');
     if (nRev) bits.push(`<span class="rev-n">${nRev} ${revWord(nRev)}</span>`);
     if (bits.length) html += `<p class="stock">${bits.join('<span aria-hidden="true"> · </span>')}</p>`;
     const opys = descOf(t);
