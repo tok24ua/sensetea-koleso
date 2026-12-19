@@ -637,9 +637,9 @@ html.locked { overflow: hidden; }
   .state { padding: 12px 14px; }
   /* Ліва колонка з колесом — до середини екрана (рішення Юрія 18.12), але так, щоб колесо цілим влазило у висоту вікна:
      100vh мінус усе, що над колесом (--wheel-over рахує fitCol у wheel.js), і не ширша за 60 % вмісту. */
-  .cols { display: grid; grid-template-columns: clamp(340px, min(calc(50vw - var(--pad)), calc(100vh - var(--wheel-over, 200px))), 60%) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .cols { display: grid; grid-template-columns: clamp(340px, min(calc(50vw - var(--pad)), calc(100vh - var(--wheel-over, 200px))), 60%) minmax(0, 1fr); --col-gap: 32px; gap: var(--col-gap); align-items: start; }
   .ask { container-type: inline-size; } /* контейнер для @container — картка, а не колонка: інакше «fixed» плеєр прив'язувався б до колонки */
-  .wheel-col { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding: 2px 2px 8px; } /* колонка гортається лише вгору-вниз: без повзунка вбік (Юрій 19.12) */
+  .wheel-col { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; margin-right: calc(var(--col-gap) / -2); padding: 2px calc(var(--col-gap) / 2 + 2px) 8px 2px; } /* колонка гортається лише вгору-вниз: без повзунка вбік (Юрій 19.12). Смужка прокрутки — посередині проміжку між колесом і списком, а не впритул до колеса (Юрій 19.12, 17:28): колонка заходить у проміжок на його половину, колесо лишається того самого розміру */
   .wheel-box { max-width: none; }
   .ask { margin-bottom: 16px; padding: 6px 12px 6px; }
   .spin-me { margin-bottom: 6px; font-size: 20px; line-height: 24px; }
@@ -689,7 +689,7 @@ html.locked { overflow: hidden; }
   .ask-q { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
   .ask-tip { grid-column: 1 / -1; grid-row: 3; }
 }
-@media (min-width: 1200px) { .cols { gap: 48px; } }
+@media (min-width: 1200px) { .cols { --col-gap: 48px; } }
 @media (min-width: 1280px) { :root { --pad: 64px; } }
 /* Знак Telegram на «Оформити в Telegram» у кошику (рішення Юрія 18.12) */
 .tg-ico { flex: none; width: 22px; height: 22px; margin-right: 8px; }
