@@ -1,9 +1,10 @@
 /* SenseTea — коники вдень і світлячки вночі на чайному листі (Юрій 19.12, 18:25, 18:29; 19:48: «світлячки кожен раз на різних
    листочках, і їх три»). Правила — розділ «Комахи на листі» в CLAUDE.md.
-   Вдень: коник-стрибунець на листку лівої гілки й на листку біля колеса (ліворуч унизу). Грає музика — коник «грає ніжками»:
-   задні стегна ходять, як смичок по крилу, вусики хитаються в такт. Зачепили листок — коник підстрибує.
-   Уночі: три світлячки, щоразу на інших листках (біля колеса, а на широкому екрані й на гілці, де над ними немає вмісту).
-   Черевце світиться, під музику — яскравіше й у такт.
+   Вдень: коник-стрибунець на листку лівої гілки (того, що біля колеса, Юрій 19.12, 20:16 попросив прибрати). Грає музика — коник
+   «грає ніжками»: задні стегна ходять, як смичок по крилу, вусики хитаються в такт. Зачепили листок — коник підстрибує.
+   Уночі: три світлячки — один на правій гілці біля квітки чаю, два щоразу на інших листках біля колеса (Юрій 19.12, 20:16).
+   Світло світлячка не обрізається: сідає лише туди, де ореол цілий у межах шару листя й екрана. Черевце світиться, під музику —
+   яскравіше й у такт.
    Комаха «сидить» на листку: окремий шар з тією самою точкою кріплення й поворотом, що в листка (копіюємо transform, коли
    листок рухається, — лише тоді й працює). Малюнок — SVG у кольорах палітри. Зменшений рух — комахи нерухомі. */
 (() => {
@@ -63,7 +64,7 @@
       if (!k || RM) return;
       const m = /rotate\((-?[\d.]+)rad\)/.exec(info.el.style.transform); if (!m) return;
       const a = num(m[1]) - info.a0, now = performance.now();
-      if (Math.abs(a) > 0.2 && now - hopT > 2200) { hopT = now; r.classList.remove('hop'); void r.offsetWidth; r.classList.add('hop'); } // зачепили листок — підстрибує
+      if (Math.abs(a) > 0.12 && now - hopT > 2200) { hopT = now; r.classList.remove('hop'); void r.offsetWidth; r.classList.add('hop'); } // зачепили листок — підстрибує
     });
     mo.observe(info.el, { attributes: true, attributeFilter: ['style'] });
     return { el: r, mo, leaf: info.el, side: !!info.side };
@@ -102,37 +103,55 @@
     return false;
   }
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const center = i => { const b = i.el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  const center = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
   const svSize = i => Math.max(24, Math.min(32, i.L * (i.side ? 0.34 : 0.28)));
-  // Три світлячки — щоразу на інших листках: випадкові листки біля колеса, а на широкому екрані один може сісти й на гілку,
-  // якщо над ним немає вмісту. Листки не повторюються, а світлячки не сідають впритул один до одного.
+  // Світло цілком у межах шару листя (.lys-clip біля колеса, екран для гілок) — інакше ореол обрізався рівним краєм (Юрій 19.12, 20:16).
+  // Видиме світло — до 68 % ореолу; під музику ореол більшає на 25 %.
+  function haloFits(r) {
+    const inn = r.el.querySelector('.kmh-in'), h = r.el.querySelector('.sv-halo'); if (!h) return true;
+    const [cx, cy] = center(h), R = parseFloat(inn.style.width) * 4.2 / 2 * 0.68 * 1.25;
+    const layer = r.el.closest('.lys-clip, .lys-boky'), box = layer.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    const across = cx - R >= Math.max(box.left, 0) && cx + R <= Math.min(box.right, vw);
+    // гілки з боків сторінка зсуває вгору-вниз (щоб не заходили на колесо), тож для них важать лише краї екрана ліворуч і праворуч
+    return layer.classList.contains('lys-boky') ? across : across && cy - R >= box.top && cy + R <= box.bottom;
+  }
+  // Три світлячки: один на правій гілці — на листку біля квітки чаю (Юрій 19.12, 20:16: «одного посадити на гілку справа, там, де
+  // світло»), два — щоразу на інших листках біля колеса. Листки не повторюються, світлячки не впритул один до одного.
   function placeSvitl() {
     for (const r of S.svitl) drop(r); S.svitl = [];
     const G = window.__lystia && window.__lystia.G; if (!G) return;
-    const kolo = G.find(g => g.name === 'kolo'), boky = G.find(g => g.name === 'boky');
-    const pool = shuffle([...(kolo ? wheelLeaves(kolo) : []), ...(boky && innerWidth >= 960 ? branchLeaves(boky, false) : [])]);
-    const taken = [];
-    for (const i of pool) {
+    const kolo = G.find(g => g.name === 'kolo'), boky = G.find(g => g.name === 'boky'), taken = [];
+    if (boky) {
+      const right = boky.springs.filter(it => it.bo && it.bo.pos === 'bottom' && it.el && it.el.tagName === 'IMG');
+      const flower = right.find(it => it.el.style.width === it.el.style.height); // квітка — єдиний квадратний малюнок на гілці
+      const fc = flower ? center(flower.el) : null;
+      const pool = right.filter(it => it !== flower).map(leafInfo).filter(i => i && i.L >= 24).map(i => Object.assign(i, { side: true }));
+      if (fc) pool.sort((a, b) => { const p = center(a.el), q = center(b.el); return Math.hypot(p[0] - fc[0], p[1] - fc[1]) - Math.hypot(q[0] - fc[0], q[1] - fc[1]); });
+      // найближчий до квітки листок, де світло ціле й над світлячком немає тексту чи картки; якщо такого зараз немає — найближчий
+      // із цілим світлом (сховається, поки його закриває вміст, і з'явиться, щойно місце звільниться)
+      let pick = null, spare = null;
+      for (const i of pool) {
+        const r = ride(i, 'svitl', 0.58, svSize(i));
+        if (!haloFits(r)) { drop(r); continue; }
+        if (!covered(r)) { pick = r; break; }
+        if (!spare) spare = r; else drop(r);
+      }
+      if (pick && spare) drop(spare);
+      const got = pick || spare;
+      if (got) { S.svitl.push(got); taken.push(center(got.el.querySelector('.kmh-in'))); }
+    }
+    if (kolo) for (const i of shuffle(wheelLeaves(kolo))) {
       if (S.svitl.length >= 3) break;
-      if (i.side && S.svitl.some(r => r.side)) continue;
-      const c = center(i); if (taken.some(t => Math.hypot(t[0] - c[0], t[1] - c[1]) < 70)) continue;
-      const r = ride(i, 'svitl', i.side ? 0.58 : 0.7, svSize(i));
-      if (r.side && covered(r)) { drop(r); continue; }
+      const r = ride(i, 'svitl', 0.7, svSize(i)), c = center(r.el.querySelector('.kmh-in'));
+      if (!haloFits(r) || taken.some(t => Math.hypot(t[0] - c[0], t[1] - c[1]) < 70)) { drop(r); continue; }
       S.svitl.push(r); taken.push(c);
     }
-  }
-  // Світлячок на гілці, над яким опинився вміст (гортали сторінку), перелітає на вільний листок біля колеса
-  function reseat(r) {
-    const G = window.__lystia && window.__lystia.G, kolo = G && G.find(g => g.name === 'kolo'); if (!kolo) return;
-    const busy = new Set(S.svitl.map(q => q.leaf)), i = shuffle(wheelLeaves(kolo)).find(l => !busy.has(l.el)); if (!i) return;
-    drop(r); S.svitl[S.svitl.indexOf(r)] = ride(i, 'svitl', 0.7, svSize(i));
   }
   function placeKonyky() {
     for (const r of S.konyky) drop(r); S.konyky = [];
     const G = window.__lystia && window.__lystia.G; if (!G) return;
-    const kolo = G.find(g => g.name === 'kolo'), boky = G.find(g => g.name === 'boky');
-    if (kolo) { const k = wheelLeaves(kolo).sort((a, b) => Math.abs(a.deg - 135) - Math.abs(b.deg - 135))[0]; if (k) S.konyky.push(ride(k, 'konyk', 0.72, Math.max(46, Math.min(64, k.L * 0.62)))); }
-    if (boky) { // ліва гілка: великий і якомога горизонтальніший листок, ближче до краю екрана (там його менше закриває вміст)
+    const boky = G.find(g => g.name === 'boky');
+    if (boky) { // ліва гілка (коника біля колеса Юрій 19.12, 20:16 попросив прибрати): великий і якомога горизонтальніший листок, ближче до краю екрана (там його менше закриває вміст)
       let best = null, bs = -1;
       for (const i of branchLeaves(boky, true)) { const sc = i.L * i.dx * i.dx / (1 + Math.max(0, i.it.cx) / 400); if (sc > bs) { bs = sc; best = i; } }
       if (best) S.konyky.push(ride(best, 'konyk', 0.55, Math.max(40, Math.min(56, best.L * 0.72))));
@@ -141,8 +160,7 @@
   function vet() {
     for (const r of (S.night ? S.svitl : S.konyky)) {
       if (!r.side || !r.el.isConnected) continue;
-      const hid = covered(r); r.el.classList.toggle('skryto', hid);
-      if (hid && S.night) { r.hidT = r.hidT || performance.now(); if (performance.now() - r.hidT > 1200) reseat(r); } else r.hidT = 0;
+      r.el.classList.toggle('skryto', covered(r));
     }
   }
   // Листя перебудовується (розмір вікна, вид чаю, стиль колеса) — комахи сідають знову
@@ -150,7 +168,7 @@
     const G = window.__lystia && window.__lystia.G; if (!G) return;
     const roots = G.map(g => g.root), changed = roots.length !== S.roots.length || roots.some((r, i) => r !== S.roots[i]);
     const lost = [...S.konyky, ...S.svitl].some(r => !r.leaf.isConnected);
-    if (changed || lost) { S.roots = roots; placeKonyky(); placeSvitl(); }
+    if (changed || lost) { S.roots = roots; placeKonyky(); if (S.night) placeSvitl(); }
   }
   setInterval(() => { if (!document.hidden) { check(); vet(); } }, 400);
   let vt = 0; addEventListener('scroll', () => { if (!vt) vt = setTimeout(() => { vt = 0; vet(); }, 120); }, { passive: true });

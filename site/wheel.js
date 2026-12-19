@@ -29,8 +29,9 @@
     // Монета в центрі колеса: пласка дяньхунова з гаслом, як печатка (вибір Олега 18.12, варіант В).
     // Об'ємна без гасла: 'koleso-moneta.webp'
     hubCoin: 'koleso-moneta-plaska.svg',
-    // Уночі (нічний режим) — кремова монета палітри з дизайн-системи, готовий файл (Юрій 19.12, 18:25: «лого кремове»)
-    hubCoinNich: 'moneta/sensetea-coin-svitlyi-nastii.svg',
+    // Уночі (нічний режим) — пуерова монета палітри з дизайн-системи, готовий файл: темна із золотом (Юрій 19.12, 20:16: «лого
+    // по центру темним, пуерним»; спершу була кремова — на світлому вінілі вона зливалась із платівкою)
+    hubCoinNich: 'moneta/sensetea-coin-puer.svg',
     // Фото чаїв: список у foto/foto.json (див. foto/README.md)
     fotoUrl: 'foto/foto.json',
     // Описи чаїв для картки: opysy.json (артикул або код серії → текст). Опис із таблиці (поле description) має перевагу.
@@ -756,7 +757,7 @@
      логотипу, різні кольори»). Лише готові монети палітри з дизайн-системи (assets/Logo-palette → site/moneta/), нічого
      не перефарбовуємо; пуерової немає — на чорній платівці вона зливається. Кожні 4 удари (як крок кольорів кільця) —
      наступна, м'яко за 0,6 с. Пауза, стоп чи інший стиль — знову дяньхунова. Зменшений рух — кольори не міняються. */
-  const LABELS = [null, 'moneta/sensetea-coin-zoloto.svg', 'moneta/sensetea-coin-shavliia.svg', 'moneta/sensetea-coin-nastii.svg', 'moneta/sensetea-coin-moloko.svg', 'moneta/sensetea-coin-svitlyi-nastii.svg']; // перша — монета колеса: удень дяньхунова, уночі кремова (hubCoin)
+  const LABELS = [null, 'moneta/sensetea-coin-zoloto.svg', 'moneta/sensetea-coin-shavliia.svg', 'moneta/sensetea-coin-nastii.svg', 'moneta/sensetea-coin-moloko.svg', 'moneta/sensetea-coin-svitlyi-nastii.svg']; // перша — монета колеса: удень дяньхунова, уночі пуерова (hubCoin)
   const labelAt = i => LABELS[i] || hubCoin();
   const LB = { i: 0, timer: 0, top: 0, warm: false };
   function labelShow(src) {
