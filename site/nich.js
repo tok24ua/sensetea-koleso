@@ -1,7 +1,8 @@
 /* SenseTea — нічний режим сторінки «Колесо смаків» (Юрій 19.12, 18:25; вибір 19:48: тло «Пуер», глибокі тони колеса,
    перемикач під сонцем зі значком сонце/місяць). Чи зараз ніч, ще до малювання вирішує nich-rano.js (клас nich на <html>).
    Тут: кнопка «Ніч / День» під сонцем у шапці (саме сонце теж натискається), нічна шапка й кремова монета, колір рядка
-   браузера, перемикання самостійно на світанку й смерканні. Колесо слухає подію sensetea:nich і перемальовується саме. */
+   браузера, перемикання самостійно на світанку й смерканні та слідом за темою пристрою. Колесо слухає подію sensetea:nich і
+   перемальовується саме. */
 (() => {
   'use strict';
   const H = document.documentElement, K = window.__nichSky;
@@ -57,9 +58,12 @@
   function schedule() {
     clearTimeout(schedule.t);
     const ms = Math.max(1000, Math.min(S.until - Date.now() + 500, 6 * 3600e3));
-    schedule.t = setTimeout(() => { const was = S.night; sync(); if (S.night !== was) apply(true); schedule(); }, ms);
+    schedule.t = setTimeout(recheck, ms);
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; const was = S.night; sync(); if (S.night !== was) apply(true); schedule(); });
+  function recheck() { const was = S.night; sync(); if (S.night !== was) apply(true); schedule(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
+  // Пристрій змінив тему (людина сама чи телефон увечері) — сторінка одразу йде слідом; ручний вибір на сторінці скасовано (decide)
+  if (K.dm) { if (K.dm.addEventListener) K.dm.addEventListener('change', recheck); else if (K.dm.addListener) K.dm.addListener(recheck); }
   function flip() { K.choose(!S.night); sync(); apply(true); schedule(); }
 
   const hr = $('.hero');
