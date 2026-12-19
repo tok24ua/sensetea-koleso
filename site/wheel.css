@@ -370,6 +370,11 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .cart-total { margin: 0; font-size: 18px; line-height: 26px; }
 .cart-total b { font: 700 24px/30px var(--display); color: var(--dianhong); }
 .cart-fine { margin: 4px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+/* Мінімальне замовлення (Юрій 19.12): поріг завжди видно; поки сума менша — плашка «скільки бракує» */
+.cart-min { margin: 4px 0 0; font-size: 15px; line-height: 21px; font-weight: 500; color: var(--t82); }
+.cart-min.is-short { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--svitlyi); color: var(--puer); }
+.cart-min b { font-weight: 700; color: var(--dianhong); white-space: nowrap; }
+.cart-empty .cart-min { margin: -4px 0 0; }
 .cart-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .cart-acts .btn { width: 100%; }
 .cart-clear { margin: 4px 0 12px -8px; }
