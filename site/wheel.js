@@ -1675,7 +1675,7 @@
   // «Оформити» не блокуємо: на сторінці немає сірих, недоступних кнопок, а замовлення все одно приймає людина в чаті.
   function cartSavedHTML() {
     const saved = Array.from(new Set(liveItems().map(i => i.sku))).reduce((a, sku) => { const d = teaDiscount(sku); return a + (d ? d.saved : 0); }, 0);
-    return saved > 0 ? `<p class="cart-saved">Знижка за вагу: ${saved} грн — уже в сумі</p>` : '';
+    return saved > 0 ? `<p class="cart-saved">Знижка за вагу: <mark>${saved} грн</mark> — уже в сумі</p>` : '';
   }
   function cartMinHTML() {
     const min = CONFIG.minOrderGrams || 0, g = cartGrams();

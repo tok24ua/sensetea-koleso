@@ -422,6 +422,10 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 /* Знижка за вагу (Юрій 19.12): під останньою позицією чаю і біля «Разом» */
 .ci-disc { margin: 6px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; color: var(--dianhong); }
 .cart-saved { margin: 2px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; color: var(--dianhong); }
+/* Сума знижки — під маркером (Юрій 19.12): ненав'язлива смуга світлого Настіного (#E9D6B8) з м'якими краями, як від
+   маркера; дяньхун на ній — понад 6 : 1 */
+.cart-saved mark { padding: 1px .4em 2px; margin: 0 -.05em; border-radius: .5em .3em .55em .35em; color: inherit; white-space: nowrap;
+  background: linear-gradient(100deg, rgba(233, 214, 184, .5), rgba(233, 214, 184, .95) 10%, rgba(233, 214, 184, .85) 90%, rgba(233, 214, 184, .45)); }
 .ci-rm { margin: 2px 0 0 -8px; font-size: 15px; }
 .cart-foot { padding: 10px 16px 14px; border-top: 1px solid var(--line); background: var(--card); }
 .cart-total { margin: 0; font-size: 18px; line-height: 26px; }
