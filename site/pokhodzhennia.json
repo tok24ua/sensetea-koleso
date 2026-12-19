@@ -1,0 +1,220 @@
+{
+ "_про_файл": "Походження чаю для розгорнутої картки: китайська назва ієрогліфами (hanzi), фабрика (factory), регіон (region). Знімок із «Довідника» Головної таблиці 19.12.2026: колонки «Китайська назва» і «Виробник»; регіон — лише там, де «Довідник» його прямо називає (примітка або назва фабрики). Поля з таблиці (hanzi, factory, region у JSON вітрини) мають перевагу.",
+ "teas": {
+  "SHU-019-23": {
+   "hanzi": "紫金普洱茶（熟茶）",
+   "factory": "Botanik"
+  },
+  "SHU-014-22": {
+   "factory": "Fuhai"
+  },
+  "SHU-015-25": {
+   "hanzi": "福海 9876 普洱茶（熟茶）",
+   "factory": "Fuhai",
+   "region": "Юньнань"
+  },
+  "SHU-023-23": {
+   "hanzi": "芬芳",
+   "factory": "Fuhai",
+   "region": "Юньнань"
+  },
+  "SHU-018-19": {
+   "hanzi": "勐海陈香 普洱茶（熟茶）",
+   "factory": "Kunming Hechangxuan"
+  },
+  "SHU-007-24": {
+   "hanzi": "普洱七子饼茶 0081",
+   "factory": "Lancang Ancient Tea"
+  },
+  "SHU-006-22": {
+   "factory": "Liming (Ba Jiao Ting)"
+  },
+  "SHU-020-15": {
+   "hanzi": "班章金芽",
+   "factory": "Menghai Bulangshan Xingyi"
+  },
+  "SHU-008-22": {
+   "factory": "Mengku Rongshi"
+  },
+  "SHU-010-16": {
+   "factory": "Mengku Rongshi"
+  },
+  "SHU-017-17": {
+   "hanzi": "7562 普洱茶",
+   "factory": "Runxiu",
+   "region": "Юньнань"
+  },
+  "SHU-001-22": {
+   "hanzi": "玉华浓",
+   "factory": "TAETEA (Menghai)"
+  },
+  "SHU-002-23": {
+   "factory": "TAETEA (Menghai)"
+  },
+  "SHU-003-19": {
+   "factory": "TAETEA (Menghai)"
+  },
+  "SHU-004-22": {
+   "factory": "TAETEA (Menghai)"
+  },
+  "SHU-005-21": {
+   "factory": "TAETEA (Menghai)"
+  },
+  "SHU-011-24": {
+   "hanzi": "品格",
+   "factory": "Xiaguan"
+  },
+  "SHU-012-24": {
+   "factory": "Xiaguan"
+  },
+  "SHU-013-17": {
+   "factory": "Xiaguan"
+  },
+  "SHU-025-23": {
+   "hanzi": "品格陈皮普洱熟茶",
+   "factory": "Xiaguan"
+  },
+  "SHU-024-11": {
+   "hanzi": "宫廷茶砖",
+   "factory": "Yongde Yongfa Tea Factory",
+   "region": "Юньнань"
+  },
+  "SHU-026-17": {
+   "hanzi": "勐海乔木老树茶（熟茶）",
+   "factory": "Yunnan Zhichun Tea Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "SHU-029-24": {
+   "hanzi": "無雙",
+   "factory": "Yi Pin Xian"
+  },
+  "SHU-030-18": {
+   "hanzi": "老同志 醇香饼茶",
+   "factory": "Haiwan"
+  },
+  "SHU-032-26": {
+   "hanzi": "老同志 908",
+   "factory": "Haiwan"
+  },
+  "RED-002-26": {
+   "factory": "Farm-produced"
+  },
+  "RED-001-25": {
+   "hanzi": "金针滇红",
+   "factory": "Fengqing Mingna Baichuan Tea Factory Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "RED-001-26": {
+   "hanzi": "金针滇红",
+   "factory": "Fengqing Mingna Baichuan Tea Factory Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "RED-005-25": {
+   "hanzi": "高山滇红",
+   "factory": "Fengqing Mingna Baichuan Tea Factory Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "RED-005-26": {
+   "hanzi": "高山滇红",
+   "factory": "Fengqing Mingna Baichuan Tea Factory Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "RED-004-26": {
+   "hanzi": "滇红茶",
+   "factory": "Yunnan Kaiming Guyun"
+  },
+  "RED-003-25": {
+   "factory": "Yunnan Runxiu"
+  },
+  "RED-009-24": {
+   "hanzi": "古树红茶",
+   "factory": "Yunnan Songde Biotechnology Development Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "RED-006-26": {
+   "hanzi": "英德红茶（英红九号）",
+   "factory": "Yingde Yiyun Tea Co., Ltd.",
+   "region": "Гуандун"
+  },
+  "SHEN-005-24": {
+   "factory": "Fuhai"
+  },
+  "SHEN-011-24": {
+   "hanzi": "红印班章",
+   "factory": "Kunming Qixiang Tea Co., Ltd."
+  },
+  "SHEN-012-26": {
+   "hanzi": "普洱茶生茶花茶龙珠",
+   "factory": "Kunming Shendiao Tea Co., Ltd."
+  },
+  "SHEN-001-23": {
+   "hanzi": "澜沧古茶 007（香高回甘）",
+   "factory": "Lancang Ancient Tea"
+  },
+  "SHEN-002-19": {
+   "factory": "Xiaguan"
+  },
+  "SHEN-003-19": {
+   "factory": "Xiaguan"
+  },
+  "SHEN-004-22": {
+   "hanzi": "品格普洱茶（生茶）",
+   "factory": "Xiaguan",
+   "region": "Юньнань"
+  },
+  "SHEN-010-17": {
+   "hanzi": "云南沱茶",
+   "factory": "Xiaguan"
+  },
+  "SHEN-006-26": {
+   "hanzi": "花香龙珠茶",
+   "factory": "Yunnan Lin Lao Gen Tea Co., Ltd.",
+   "region": "Юньнань"
+  },
+  "SHEN-007-23": {
+   "hanzi": "熊猫七子饼茶",
+   "factory": "Yunnan Yi Hu Cha",
+   "region": "Юньнань"
+  },
+  "SHEN-008-21": {
+   "hanzi": "百花潭",
+   "factory": "Yunnan Yi Hu Cha",
+   "region": "Юньнань"
+  },
+  "SHEN-016-26": {
+   "hanzi": "老同志 918",
+   "factory": "Haiwan"
+  },
+  "WHT-003-26": {
+   "factory": "Farm-produced"
+  },
+  "WHT-004-26": {
+   "factory": "Farm-produced"
+  },
+  "WHT-005-19": {
+   "factory": "Farm-produced"
+  },
+  "WHT-001-24": {
+   "hanzi": "云·白茶",
+   "factory": "Mengku Rongshi"
+  },
+  "OOL-004-26": {
+   "factory": "Wuyi Star"
+  },
+  "OOL-013-25": {
+   "hanzi": "東方美人茶",
+   "region": "Тайвань"
+  },
+  "OOL-014-24": {
+   "hanzi": "金白龙茶",
+   "factory": "Fujian Zhangping Jiude Tea Industry Co., Ltd.",
+   "region": "Фуцзянь"
+  },
+  "OOL-005-26": {
+   "hanzi": "金白龙茶"
+  },
+  "OOL-015-25": {
+   "hanzi": "凍頂烏龍"
+  }
+ }
+}

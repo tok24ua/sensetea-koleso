@@ -307,6 +307,13 @@ img { max-width: 100%; }
 .tea:not(.open) .desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .stock { margin: 4px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+/* Походження в розгорнутій картці (Юрій 19.12): підпис 14 px, значення 17 px; ієрогліфи — системним китайським шрифтом */
+.origin { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--atlas); }
+.origin div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.origin dt { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
+.origin dd { margin: 0; font-size: 17px; line-height: 24px; color: var(--puer); overflow-wrap: anywhere; }
+.origin .hz { font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+@media (max-width: 420px) { .origin div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 /* Відгуки про чай (Юрій 19.12): у розгорнутій картці після «У кошик» — цитати з лівою смугою настою, підпис і дата
    дрібніше, відповідь SenseTea під цитатою; у згорнутій — лише число відгуків біля залишку */
 .rev-n { white-space: nowrap; }

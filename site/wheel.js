@@ -32,7 +32,9 @@
     // Фото чаїв: список у foto/foto.json (див. foto/README.md)
     fotoUrl: 'foto/foto.json',
     // Описи чаїв для картки: opysy.json (артикул або код серії → текст). Опис із таблиці (поле description) має перевагу.
-    opysyUrl: 'opysy.json'
+    opysyUrl: 'opysy.json',
+    // Походження чаю для розгорнутої картки (Юрій 19.12): ієрогліфи, фабрика, регіон — знімок «Довідника»; поля з таблиці мають перевагу
+    originUrl: 'pokhodzhennia.json'
   };
 
   /* ================= Дрібниці ================= */
@@ -80,7 +82,7 @@
   const TYPE_DOTS = { shu: '#7b5132', shen: '#6e6a3e', red: '#8c3b24', ulun: '#5e8f86', white: '#e6dcc8', green: '#879c5c', yellow: '#ddb54e', kheicha: '#2b1d16' };
 
   /* ================= Модель і стан ================= */
-  const M = { foto: { teas: {}, demo: [] }, opys: {}, reviews: new Map(), cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
+  const M = { foto: { teas: {}, demo: [] }, opys: {}, orig: {}, reviews: new Map(), cards: new Map(), sectors: [], sectorByKey: new Map(), palate: [], states: [], stateByKey: new Map(), stateByWord: new Map(), draft: {}, teas: [], loaded: false, failed: false };
   // Види чаю для фільтра. Вид береться з колонки «Категорія» («Довідник»); невідома категорія стає окремим видом зі своєю назвою.
   const TYPE_ORDER = ['shu', 'shen', 'red', 'ulun', 'white', 'green', 'yellow', 'kheicha'];
   const TYPE_NAMES = { shu: 'Шу пуер', shen: 'Шен пуер', red: 'Червоний', ulun: 'Улун', white: 'Білий', green: 'Зелений', yellow: 'Жовтий', kheicha: 'Хей ча' };
@@ -166,7 +168,7 @@
     return {
       sku: String(t.sku || ''), series: String(t.series || ''), category, type: typeOf(category),
       name, display: gaba ? (name.replace(/\s*\(\s*(?:gaba|габа)\s*\)/i, '').replace(/\s*\b(?:gaba)\b/i, '').trim() || name) : name, gaba,
-      pinyin: String(t.pinyin || ''), year: t.year || '', description: String(t.description || '').trim(), availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
+      pinyin: String(t.pinyin || ''), hanzi: String(t.hanzi || ''), factory: String(t.factory || ''), region: String(t.region || ''), year: t.year || '', description: String(t.description || '').trim(), availableGrams: avail, packs, minPrice: packs.length ? Math.min.apply(null, packs.map(p => p.price)) : 0,
       main, extra, expert: String(t.level || '').toLowerCase() === 'знавець',
       tastes: new Set(ids), order: ids, sectors
     };
@@ -1943,6 +1945,68 @@
   }
   const descOf = t => t.description || M.opys[t.sku] || M.opys[t.series] || '';
 
+  /* ================= Походження чаю (Юрій 19.12) =================
+     У розгорнутій картці: китайська назва українською транскрипцією з піньїню й ієрогліфами, фабрика, регіон.
+     Дані — поля hanzi / factory / region із JSON вітрини, а поки скрипт таблиці їх не віддає — pokhodzhennia.json
+     (знімок «Довідника»). Регіон показуємо лише тоді, коли «Довідник» його називає; чого немає — того рядка немає. */
+  // Піньїнь → українська практична транскрипція (система Кононова: цз, ц, с, чж, ч, ш, ж; -n → нь, -ng → н).
+  // Повертає null, якщо в рядку є слово, що не складається з піньїнь-складів (англійські назви тощо).
+  const INI = { b: 'б', p: 'п', m: 'м', f: 'ф', d: 'д', t: 'т', n: 'н', l: 'л', g: 'г', k: 'к', h: 'х', j: 'цз', q: 'ц', x: 'с', zh: 'чж', ch: 'ч', sh: 'ш', r: 'ж', z: 'цз', c: 'ц', s: 'с' };
+  const FIN = { a: 'а', o: 'о', e: 'е', ai: 'ай', ei: 'ей', ao: 'ао', ou: 'оу', an: 'ань', en: 'ень', ang: 'ан', eng: 'ен', ong: 'ун', er: 'ер',
+    i: 'і', ia: 'я', ie: 'е', iao: 'яо', iu: 'ю', ian: 'янь', in: 'інь', iang: 'ян', ing: 'ін', iong: 'юн',
+    u: 'у', ua: 'уа', uo: 'о', uai: 'уай', ui: 'уй', uan: 'уань', un: 'унь', uang: 'уан', ueng: 'вен',
+    v: 'юй', ve: 'юе', van: 'юань', vn: 'юнь' };
+  const ZERO = { a: 'а', ai: 'ай', an: 'ань', ang: 'ан', ao: 'ао', e: 'е', ei: 'ей', en: 'ень', eng: 'ен', er: 'ер', o: 'о', ou: 'оу',
+    yi: 'і', ya: 'я', yao: 'яо', ye: 'є', you: 'ю', yan: 'янь', yin: 'інь', yang: 'ян', ying: 'ін', yong: 'юн', yu: 'юй', yue: 'юе', yuan: 'юань', yun: 'юнь',
+    wu: 'у', wa: 'ва', wo: 'во', wai: 'вай', wei: 'вей', wan: 'вань', wen: 'вень', wang: 'ван', weng: 'вен' };
+  const HARD = new Set(['zh', 'ch', 'sh', 'r', 'z', 'c', 's']); // після них i → и
+  function syl(s) { // один склад → кирилиця або null
+    if (ZERO[s]) return ZERO[s];
+    const m = /^(zh|ch|sh|[bpmfdtnlgkhjqxrzcs])(.+)$/.exec(s); if (!m) return null;
+    const [, ini, fin0] = m; let fin = fin0;
+    if ('jqx'.includes(ini)) { if (fin === 'u') fin = 'v'; else if (fin === 'ue') fin = 've'; else if (fin === 'uan') fin = 'van'; else if (fin === 'un') fin = 'vn'; }
+    if ('nl'.includes(ini) && (fin === 'ü' || fin === 'v')) fin = 'v';
+    if ('nl'.includes(ini) && (fin === 'üe' || fin === 've' || fin === 'ue')) fin = 've';
+    if (fin === 'i' && HARD.has(ini)) return INI[ini] + 'и';
+    if (ini === 'h' && fin === 'ui') return 'хуей';
+    return FIN[fin] ? INI[ini] + FIN[fin] : null;
+  }
+  const SYLS = new Set();
+  for (const z of Object.keys(ZERO)) SYLS.add(z);
+  for (const i of Object.keys(INI)) for (const f of Object.keys(FIN).concat(['ue', 'ü', 'üe'])) { const s = i + f; if (syl(s)) SYLS.add(s); }
+  function word(w) { // слово з кількох складів: найдовші склади спершу, з поверненням назад; апостроф — межа складів
+    if (/['’]/.test(w)) { const ps = w.split(/['’]/).map(word); if (ps.some(x => x === null)) return null; const j = ps.join('').toLowerCase(); return j.charAt(0).toUpperCase() + j.slice(1); }
+    const lw = w.toLowerCase().replace(/ü/g, 'v');
+    const go = (k) => { if (k === lw.length) return []; for (let n = Math.min(6, lw.length - k); n >= 1; n--) { const s = lw.slice(k, k + n); if (k > 0 && /^[aoe]/.test(s) && s !== 'er') continue; if (SYLS.has(s)) { const rest = go(k + n); if (rest) return [s].concat(rest); } } return null; };
+    const parts = go(0); if (!parts) return null;
+    const out = parts.map(syl).join('');
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  function translit(src) {
+    let s = String(src || '').split(/\s+[\/|]\s+/)[0];           // «Gong Ting / Palace Pu’er Tea» → перша частина
+    s = s.replace(/"[^"]*"|«[^»]*»|\([^)]*\)/g, ' ').trim();
+    if (!s || /[^\x00-\x7Fü’—–-]/.test(s)) return null;   // уже кирилиця чи щось інше
+    const segs = s.split(/\s*[—–]\s*/).map(seg => seg.split(/\s+/).filter(Boolean).map(t => (/^\d+$/.test(t) ? t : word(t))));
+    if (segs.some(seg => !seg.length || seg.some(t => t === null))) return null;
+    return segs.map(seg => seg.join(' ')).join(' — ');
+  }
+  const normCy = s => String(s || '').toLowerCase().replace(/[їи]/g, 'і').replace(/[^а-яіїєґ0-9]/g, '');
+  function originOf(t) {
+    const o = M.orig[t.sku] || {};
+    const pick = k => String(t[k] || o[k] || '').trim();
+    const hanzi = pick('hanzi'), factory = pick('factory'), region = pick('region');
+    let tr = translit(t.pinyin);
+    if (tr && normCy(t.name).includes(normCy(tr))) tr = null; // назва чаю вже і є цією транскрипцією
+    return { hanzi, factory, region, tr };
+  }
+  function originHTML(t) {
+    const o = originOf(t), rows = [];
+    if (o.tr || o.hanzi) rows.push(['Китайська назва', [o.tr ? esc(o.tr) : '', o.hanzi ? `<span class="hz" lang="zh">${esc(o.hanzi)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>')]);
+    if (o.factory) rows.push(/^farm/i.test(o.factory) ? ['Виробництво', 'фермерське'] : ['Фабрика', esc(o.factory)]);
+    if (o.region) rows.push(['Регіон', esc(o.region)]);
+    return rows.length ? `<dl class="origin">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
+  }
+
   /* ---- Відгуки про чай (Юрій 19.12) ----
      Джерело — аркуш «Відгуки» Головної таблиці. Vitryna.gs віддає їх у тому ж JSON, що й чаї, полем reviews:
      [{ id: 'V-0001', key: 'SHU-017' (код серії або артикул), date: '2026-08-15', name: 'Андрій К.', text, rating: 1–5 або null,
@@ -2012,6 +2076,7 @@
     if (t.availableGrams > 0 || nRev) html += `<p class="stock">${t.availableGrams > 0 ? `В наявності ${stockLabel(t.availableGrams)}` : ''}${t.availableGrams > 0 && nRev ? '<span aria-hidden="true"> · </span>' : ''}${nRev ? `<span class="rev-n">${nRev} ${revWord(nRev)}</span>` : ''}</p>`;
     const opys = descOf(t);
     if (opys) html += `<p class="desc">${esc(opys)}</p>`;
+    if (open) html += originHTML(t);
     html += '<div class="tstate">';
     if (st) html += `<span class="seal seal-sm"><span class="mark" aria-hidden="true">${esc(st.glyph)}</span><span class="sr">стан: </span><span class="word">${esc(st.name)}</span></span>`;
     if (ex) html += `<span class="extra">і трохи ${esc(ex.more || ex.name)}</span>`;
@@ -2636,6 +2701,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildWheel());
     const fotoP = getJSON(CONFIG.fotoUrl).catch(() => null);
     const opysP = getJSON(CONFIG.opysyUrl).catch(() => null);
+    const origP = getJSON(CONFIG.originUrl).catch(() => null);
     try {
       const d = await loadTeas();
       const list = Array.isArray(d) ? d : (d.teas || d.items || d.data || []);
@@ -2645,6 +2711,8 @@
       if (f && typeof f === 'object') M.foto = { teas: f.teas && typeof f.teas === 'object' ? f.teas : {}, demo: Array.isArray(f.demo) ? f.demo : [] };
       const o = await opysP;
       if (o && o.teas && typeof o.teas === 'object') M.opys = o.teas;
+      const og = await origP;
+      if (og && og.teas && typeof og.teas === 'object') M.orig = og.teas;
       M.loaded = true;
     } catch (e) {
       M.failed = true;
