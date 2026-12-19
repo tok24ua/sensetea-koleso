@@ -26,7 +26,9 @@
   /* Поверхня «папір» для кнопок і фасувань */
   --paper: linear-gradient(180deg, #fffefa, #fffdf8 55%, #f8f5f0);
   --radius-xl: 12px;
-  color-scheme: light;
+  /* only: браузери, що самі затемнюють сайти (Samsung Internet у темному режимі, Chrome з «темними сайтами»), не перефарбовують
+     денне колесо — темний вигляд у нього свій, нічний (html.nich нижче, color-scheme: dark) */
+  color-scheme: only light;
 }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }

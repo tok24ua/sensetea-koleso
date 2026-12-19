@@ -1,8 +1,9 @@
 /* SenseTea — нічний режим, рання частина (Юрій 19.12). Стоїть у <head> без defer: ще до першого малювання вирішує, день чи ніч,
    щоб сторінка не блимала денними кольорами. Решту (перемикач, шапка, монета) робить nich.js.
    Ніч — від кінця вечірніх сутінків до початку ранкових (сонце на 6° під обрієм), за небом місця відвідувача: для часового поясу
-   Києва — координати Києва, для інших — довгота з поясу (15° на годину) і широта 50°. Вибір перемикачем діє до наступного
-   світанку чи смеркання (localStorage, ключ sensetea-nich), далі сторінка знову перемикається сама.
+   Києва — координати Києва, для інших — довгота з поясу (15° на годину) і широта 50°. Темна тема пристрою — ніч у будь-яку пору
+   (Юрій 19.12, 22:17: «нічний і денний режим включає залежності від налаштувань пристрою»); світла — за небом. Вибір перемикачем
+   діє до наступного світанку чи смеркання або до зміни теми пристрою (localStorage, ключ sensetea-nich), далі сторінка знову сама.
    ?rezhym=nich чи ?rezhym=den в адресі — одразу потрібний вигляд (так само до наступної зміни), ?rezhym=sam — знову сам. */
 (() => {
   'use strict';
@@ -32,6 +33,9 @@
     const w = Math.acos(cw) / RAD, ms = j => (j - 2440587.5) * 864e5;
     return { dawn: ms(Jt - w / 360), dusk: ms(Jt + w / 360) };
   }
+  // Тема пристрою: темна — ніч, хоч би яка пора (зміну теми nich.js підхоплює одразу)
+  const DM = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  const dark = () => !!(DM && DM.matches);
   // Що зараз за вікном і коли наступна зміна
   function sky(now = Date.now()) {
     const p = place(), d = new Date(now), t = dawnDusk(d, p.lat, p.lon);
@@ -42,17 +46,20 @@
     const tm = dawnDusk(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), p.lat, p.lon);
     return { night: true, next: tm.dawn || now + 864e5 };
   }
+  // Сам: ніч, коли темно за вікном або коли пристрій у темній темі
+  function auto(now = Date.now()) { const s = sky(now), d = dark(); return { night: d || s.night, next: s.next, dark: d }; }
   function decide(now = Date.now()) {
-    const s = sky(now), o = store.get();
-    if (o && o.until > now && (o.mode === 'nich' || o.mode === 'den')) return { night: o.mode === 'nich', until: o.until };
+    const a = auto(now), o = store.get();
+    // вибір людини діє, поки не настала наступна зміна дня й ночі і поки пристрій не змінив тему
+    if (o && o.until > now && (o.mode === 'nich' || o.mode === 'den') && (o.dark === undefined || o.dark === a.dark)) return { night: o.mode === 'nich', until: o.until };
     if (o) store.set(null);
-    return { night: s.night, until: s.next };
+    return { night: a.night, until: a.next };
   }
-  // Вибір людини: діє до наступної зміни дня й ночі; збігся з небом — сторінка знову сама
-  function choose(night) { const s = sky(); store.set(night === s.night ? null : { mode: night ? 'nich' : 'den', until: s.next }); }
+  // Вибір людини: діє до наступної зміни дня й ночі чи теми пристрою; збігся з тим, що сторінка вирішила б сама, — знову сама
+  function choose(night) { const a = auto(); store.set(night === a.night ? null : { mode: night ? 'nich' : 'den', until: a.next, dark: a.dark }); }
   const rz = new URLSearchParams(location.search).get('rezhym');
-  if (rz === 'nich' || rz === 'den') store.set({ mode: rz, until: sky().next });
+  if (rz === 'nich' || rz === 'den') { const a = auto(); store.set({ mode: rz, until: a.next, dark: a.dark }); }
   if (rz === 'sam') store.set(null);
   if (decide().night) H.classList.add('nich', 'nich-wait');
-  window.__nichSky = { sky, decide, choose };
+  window.__nichSky = { sky, auto, decide, choose, dm: DM };
 })();
