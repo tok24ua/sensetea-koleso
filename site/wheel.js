@@ -1159,7 +1159,7 @@
     const groups = (v || visibleLayout()).palate;
     if (S.mode !== 'expert' || !groups.length) { p.hidden = true; p.innerHTML = ''; return; }
     p.hidden = false;
-    p.innerHTML = '<h3>Смак і тіло</h3>' + groups.map(x =>
+    p.innerHTML = '<div class="palate-head"><h3>Смак і тіло</h3><span class="cap">додатково для знавців</span></div>' + groups.map(x =>
       `<div class="pgroup" role="group" aria-label="${esc(x.g.name)}"><span class="cap">${esc(x.g.name)}</span><div class="chips">${x.ids.map(id => chipHTML(id, M.cards.get(id).name)).join('')}</div></div>`).join('');
   }
   function buildTasteList(v) {

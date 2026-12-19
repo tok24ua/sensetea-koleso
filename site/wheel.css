@@ -273,7 +273,9 @@ img { max-width: 100%; }
 .panel-head h3, .palate h3 { margin: 0; font: 700 24px/28px var(--display); }
 .cap { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .x { margin-left: auto; width: 44px; height: 44px; flex: none; border: 0; border-radius: 4px; background: transparent; font-size: 24px; line-height: 1; cursor: pointer; }
-.palate { margin-top: 24px; }
+.palate { margin: 24px 0 8px; }
+/* «Для знавців»: «Смак і тіло» одразу під колесом (і панеллю нот сектора), над «Обертання колеса» — Юрій 19.12 */
+.palate-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .pgroup { margin-top: 12px; }
 .pgroup .cap { display: block; margin-bottom: 8px; }
 .tl-group { margin-top: 16px; }
