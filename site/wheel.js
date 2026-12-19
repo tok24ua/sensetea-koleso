@@ -2211,11 +2211,10 @@
   }
   let regionsAll = null;
   const allRegions = () => (regionsAll === null && M.loaded ? (regionsAll = M.teas.every(t => originOf(t).region)) : !!regionsAll);
-  // «Xiaguan (з 1941 року)»; якщо в назві вже є дужки — рік у тих самих: «TAETEA (Menghai, з 1940 року)»
+  // «Xiaguan – з 1941 року»: рік заснування через коротке тире, не в дужках (Юрій 19.12, 15:51). Тире тримається
+  // за назву нерозривним пробілом, а рік — за тире: рядок не почнеться з «– з 1941 року».
   function factoryHTML(name, year) {
-    if (!year) return esc(name);
-    const y = `з ${year} року`, m = /^(.*)\(([^()]*)\)\s*$/.exec(name);
-    return m ? `${esc(m[1])}(${esc(m[2])}<span class="fy">, ${y}</span>)` : `${esc(name)} <span class="fy">(${y})</span>`;
+    return year ? `${esc(name)}<span class="fy">\u00a0– з\u00a0${year}\u00a0року</span>` : esc(name);
   }
   function originHTML(t) {
     const o = originOf(t), rows = [];
