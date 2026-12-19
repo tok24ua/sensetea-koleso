@@ -42,3 +42,38 @@
 /* Нічний режим: листя темніше. Кожен листок — окремий шар (will-change), тож фільтр накладає відеокарта, без перемальовування */
 html.nich .lys-el, html.nich .lys-twig { filter: brightness(.48) saturate(.8); }
 html.nich .lys-float { background: var(--card); border-color: var(--dianhong); color: var(--dianhong); }
+
+/* ---- Комахи на листі (komakhy.js; Юрій 19.12): удень коники, уночі три світлячки ---- */
+.kmh { position: absolute; display: block; pointer-events: none; will-change: transform; transition: opacity .25s ease; }
+.kmh.skryto { opacity: 0; } /* на гілці під текстом чи карткою — ховається, поки її не видно */
+.kmh-in { position: absolute; transform-origin: 50% 90%; }
+.kmh-in svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; } /* над світлом світлячка, а не під ним */
+html.nich .kmh-konyk, html:not(.nich) .kmh-svitl { display: none; }
+/* Коник — тон у тон із листям, тож довкола тонка кремова облямівка, як у наліпки, і легка тінь: видно на світлому й темному листку */
+.kmh-konyk .kmh-in { filter: drop-shadow(0 0 .6px #f3ebdd) drop-shadow(0 0 .6px #f3ebdd) drop-shadow(0 1px 1.5px rgba(43, 29, 22, .5)); }
+.kmh .kn-hn, .kmh .kn-hf { transform-box: view-box; transform-origin: 33px 27px; }
+.kmh .kn-ant { transform-box: view-box; transform-origin: 51px 13.5px; animation: kn-ant 7s ease-in-out infinite; }
+@keyframes kn-ant { 0%, 90%, 100% { rotate: 0deg; } 93% { rotate: -7deg; } 96% { rotate: 3deg; } }
+/* Грає музика: коник «грає ніжками» — задні стегна ходять, як смичок по крилу, вусики хитаються в такт (темп — як у кільця на «Вінілі») */
+html.muz-hraje .kmh .kn-hn { animation: kn-fid calc(var(--kmh-beat, .79s) / 2) ease-in-out infinite; }
+html.muz-hraje .kmh .kn-hf { animation: kn-fid calc(var(--kmh-beat, .79s) / 2) ease-in-out calc(var(--kmh-beat, .79s) / -4) infinite; }
+html.muz-hraje .kmh .kn-ant { animation: kn-bob var(--kmh-beat, .79s) ease-in-out infinite; }
+@keyframes kn-fid { 0%, 100% { rotate: 0deg; } 50% { rotate: -11deg; } }
+@keyframes kn-bob { 0%, 100% { rotate: 0deg; } 40% { rotate: -6deg; } }
+/* Стрибунець: зачепили листок — підстрибує */
+.kmh.hop .kmh-in { animation: kn-hop .56s cubic-bezier(.23, 1, .32, 1); }
+@keyframes kn-hop { 0% { translate: 0 0; } 35% { translate: 0 -40%; } 70% { translate: 0 4%; } 100% { translate: 0 0; } }
+/* Світлячок: черевце світиться, ореол «дихає»; під музику — яскравіше й у такт */
+.sv-halo { position: absolute; left: 50%; top: 76%; width: 420%; height: 420%; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: .55;
+  background: radial-gradient(circle, rgba(252, 240, 196, .9) 0, rgba(246, 230, 176, .5) 14%, rgba(233, 214, 184, .18) 34%, rgba(233, 214, 184, .05) 52%, rgba(233, 214, 184, 0) 68%);
+  animation: sv-breathe 3.4s ease-in-out infinite alternate; }
+.sv-core { animation: sv-core 3.4s ease-in-out infinite alternate; }
+@keyframes sv-breathe { from { opacity: .35; scale: .9; } to { opacity: .8; scale: 1.05; } }
+@keyframes sv-core { from { opacity: .7; } to { opacity: 1; } }
+html.muz-hraje .sv-halo { animation: sv-beat var(--kmh-beat, .79s) cubic-bezier(.23, 1, .32, 1) infinite; }
+html.muz-hraje .sv-core { animation: none; opacity: 1; }
+@keyframes sv-beat { 0% { opacity: 1; scale: 1.25; } 70%, 100% { opacity: .62; scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .kmh, .kmh .kn-ant, html.muz-hraje .kmh .kn-hn, html.muz-hraje .kmh .kn-hf, html.muz-hraje .kmh .kn-ant, .kmh.hop .kmh-in, .sv-halo, .sv-core, html.muz-hraje .sv-halo { animation: none; transition: none; }
+  .sv-halo { opacity: .7; }
+}
