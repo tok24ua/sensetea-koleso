@@ -649,6 +649,7 @@ html.locked { overflow: hidden; }
   .chosen { margin-top: 0; }
   .search { margin-top: 0; }
   .results-col > .results-title:first-child, .chosen[hidden] + .results-title { margin-top: 0; }
+  .results-col { min-height: calc(100vh - 16px); } /* коротший список не виштовхує липку колонку з колесом угору (Юрій 19.12, 18:37) */
   .tea { padding: 20px; }
   .tea-name { font-size: 26px; line-height: 30px; }
   .tea.has-foto:not(.open) { grid-template-columns: 96px minmax(0, 1fr); column-gap: 16px; }
