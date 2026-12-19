@@ -1232,7 +1232,8 @@
     dl: { city: '', branch: '', first: '', last: '', phone: '' } }; // доставка Новою поштою (Юрій 19.12)
   const DL_KEYS = ['city', 'branch', 'first', 'last', 'phone'], DL_MAX = { city: 80, branch: 20, first: 60, last: 60, phone: 20 };
   const NOTE_MAX = 500, PROMO_MAX = 30;
-  const lineKey = it => `${it.sku}|${it.grams}`;
+  // Зафіксована фасовка — окрема позиція з тією ж вагою (Юрій 19.12), тому в ключі позначка |f
+  const lineKey = it => `${it.sku}|${it.grams}${it.fixed ? '|f' : ''}`;
   const lineLabel = it => `${it.name}, ${packLabel(it)}`;
   const skuLine = (sku, p, qty) => `${sku} - ${packLabel(p)}, ${qty} шт`;
   const gaItem = (it, qty) => ({ item_id: `${it.sku}-${it.grams}`, item_name: it.name, price: it.price, quantity: qty == null ? it.qty : qty });
@@ -1244,7 +1245,7 @@
     try {
       if (!C.items.length) { localStorage.removeItem(CART_KEY); return; }
       localStorage.setItem(CART_KEY, JSON.stringify({ v: 1, saved: Date.now(), note: C.note, promo: C.promo, dl: C.dl,
-        items: C.items.map(i => ({ sku: i.sku, grams: i.grams, qty: i.qty, name: i.name, price: i.price, whole: i.whole })) }));
+        items: C.items.map(i => ({ sku: i.sku, grams: i.grams, qty: i.qty, name: i.name, price: i.price, whole: i.whole, fixed: !!i.fixed })) }));
     } catch (e) { /* без сховища кошик живе до закриття вкладки */ }
   }
   function cartLoad() {
@@ -1253,7 +1254,7 @@
       if (!d || !Array.isArray(d.items)) return;
       if (!(Date.now() - Number(d.saved) < CART_DAYS * 864e5)) { localStorage.removeItem(CART_KEY); return; }
       C.items = d.items.filter(i => i && i.sku && Number(i.grams) > 0 && Number(i.qty) > 0).slice(0, 50)
-        .map(i => ({ sku: String(i.sku), grams: Number(i.grams), qty: Math.min(CART_MAX, Math.floor(Number(i.qty))), name: String(i.name || i.sku), price: Number(i.price) || 0, whole: !!i.whole }));
+        .map(i => ({ sku: String(i.sku), grams: Number(i.grams), qty: Math.min(CART_MAX, Math.floor(Number(i.qty))), name: String(i.name || i.sku), price: Number(i.price) || 0, whole: !!i.whole, fixed: !!i.fixed && !i.whole }));
       C.note = typeof d.note === 'string' ? d.note.slice(0, NOTE_MAX) : '';
       C.promo = typeof d.promo === 'string' ? d.promo.slice(0, PROMO_MAX) : '';
       if (d.dl && typeof d.dl === 'object') DL_KEYS.forEach(k => { C.dl[k] = typeof d.dl[k] === 'string' ? d.dl[k].slice(0, DL_MAX[k]) : ''; });
@@ -1291,37 +1292,58 @@
     for (let k = n; k > 0; k -= packs[pick[k]].grams / step) combo.set(packs[pick[k]].grams, (combo.get(packs[pick[k]].grams) || 0) + 1);
     return { cost: cost[n], combo };
   }
-  const looseLines = sku => C.items.filter(i => i.sku === sku && !i.gone && !i.whole);
-  // Злити позиції чаю в найдешевше поєднання. Повертає { saved, text } або null, якщо й так найвигідніше.
-  function cartMerge(sku) {
-    const t = M.loaded && M.teas.find(x => x.sku === sku), lines = looseLines(sku);
-    if (!t || !lines.length) return null;
-    const loose = loosePacks(t), G = lines.reduce((a, i) => a + i.grams * i.qty, 0), was = lines.reduce((a, i) => a + i.price * i.qty, 0);
-    const best = bestCombo(loose, G);
-    if (!best || best.cost > was - 0.5) return null;
-    const at = C.items.indexOf(lines[0]);
-    C.items = C.items.filter(i => !lines.includes(i));
-    const fresh = Array.from(best.combo.entries()).sort((a, b) => b[0] - a[0]).map(([g, q]) => {
+  // autoLines — вагові позиції, яким кошик сам підбирає фасування; looseAll — ще й зафіксовані (для знижки за вагу)
+  const autoLines = sku => C.items.filter(i => i.sku === sku && !i.gone && !i.whole && !i.fixed);
+  const looseAll = sku => C.items.filter(i => i.sku === sku && !i.gone && !i.whole);
+  const gramsOf = lines => lines.reduce((a, i) => a + i.grams * i.qty, 0), costOf = lines => lines.reduce((a, i) => a + i.price * i.qty, 0);
+  // Замінити незафіксовані позиції чаю на набір фасувань combo (Map грами → кількість); зафіксованих не чіпаємо
+  function autoReplace(sku, t, combo) {
+    const lines = autoLines(sku), loose = loosePacks(t);
+    let at = lines.length ? C.items.indexOf(lines[0]) : C.items.length;
+    C.items = C.items.filter(i => !lines.includes(i) && !(i.sku === sku && !i.fixed && !i.whole && combo.has(i.grams))); // і зниклі з тим самим ключем
+    at = Math.min(at, C.items.length);
+    const fresh = Array.from(combo.entries()).filter(([, q]) => q > 0).sort((a, b) => b[0] - a[0]).map(([g, q]) => {
       const p = loose.find(x => x.grams === g);
       return { sku, grams: g, qty: q, name: t.name, price: p.price, whole: false };
     });
-    C.items.splice(Math.min(at, C.items.length), 0, ...fresh);
-    const parts = fresh.map(i => (i.qty > 1 ? `${i.qty} × ${i.grams} г` : `${i.grams} г`)).join(' + ');
-    return { saved: Math.round(was - best.cost), text: `${fresh.length === 1 && fresh[0].qty === 1 ? 'Об’єднали в одну фасовку' : 'Перерахували фасування'}: ${parts} — дешевше на ${Math.round(was - best.cost)} грн` };
+    C.items.splice(at, 0, ...fresh);
+    return fresh;
+  }
+  const comboText = lines => lines.map(i => (i.qty > 1 ? `${i.qty} × ${i.grams} г` : `${i.grams} г`)).join(' + ');
+  // Злити позиції чаю в найдешевше поєднання. Повертає { saved, text } або null, якщо й так найвигідніше.
+  function cartMerge(sku) {
+    const t = M.loaded && M.teas.find(x => x.sku === sku), lines = autoLines(sku);
+    if (!t || !lines.length) return null;
+    const loose = loosePacks(t), G = gramsOf(lines), was = costOf(lines);
+    const best = bestCombo(loose, G);
+    if (!best || best.cost > was - 0.5) return null;
+    const fresh = autoReplace(sku, t, best.combo);
+    return { saved: Math.round(was - best.cost), text: `${fresh.length === 1 && fresh[0].qty === 1 ? 'Об’єднали в одну фасовку' : 'Перерахували фасування'}: ${comboText(fresh)} — дешевше на ${Math.round(was - best.cost)} грн` };
+  }
+  /* Мінус на незафіксованій позиції (Юрій 19.12): вага чаю зменшується на найменший крок, і кошик перекладає її в
+     менші фасування: 100 г → 75 г (50 + 25) → 50 г → 25 г. Повертає { g, combo } або null, якщо менше вже нікуди. */
+  function autoLess(sku) {
+    const t = M.loaded && M.teas.find(x => x.sku === sku), lines = autoLines(sku);
+    if (!t || !lines.length) return null;
+    const loose = loosePacks(t), step = loose.reduce((a, p) => gcd(a, p.grams), 0), A = gramsOf(lines);
+    for (let g = A - step; step && g > 0; g -= step) { const b = bestCombo(loose, g); if (b) return { g, combo: b.combo, t }; }
+    return null;
   }
   function cartMergeAll() { Array.from(new Set(C.items.map(i => i.sku))).forEach(cartMerge); }
   // Знижка за вагу для чаю: { pct, next: { add, pct } | null, saved } або null
   function teaDiscount(sku) {
-    const t = M.loaded && M.teas.find(x => x.sku === sku), lines = looseLines(sku);
-    if (!t || !lines.length) return null;
+    const t = M.loaded && M.teas.find(x => x.sku === sku), all = looseAll(sku);
+    if (!t || !all.length) return null;
     const loose = loosePacks(t), small = loose[0];
     if (!small) return null;
-    const rate = small.price / small.grams, G = lines.reduce((a, i) => a + i.grams * i.qty, 0), cost = lines.reduce((a, i) => a + i.price * i.qty, 0);
-    const disc = g => { const b = bestCombo(loose, g); return b ? 1 - b.cost / (g * rate) : null; };
+    const rate = small.price / small.grams, G = gramsOf(all), cost = costOf(all);
+    const fixed = all.filter(i => i.fixed), fixG = gramsOf(fixed), fixCost = costOf(fixed), autoG = G - fixG;
+    // скільки коштуватиме, якщо додати g грамів: додане ляже до незафіксованих, і кошик перекладе їх у вигідніші фасування
+    const disc = g => { const b = bestCombo(loose, autoG + g); return b ? 1 - (fixCost + b.cost) / ((G + g) * rate) : null; };
     const d0 = 1 - cost / (G * rate), step = loose.reduce((a, p) => gcd(a, p.grams), 0);
-    const lim = Math.min(t.availableGrams || Infinity, G + loose[loose.length - 1].grams);
+    const lim = Math.min((t.availableGrams || Infinity) - G, loose[loose.length - 1].grams);
     let next = null;
-    for (let g = G + step; step && g <= lim; g += step) { const d = disc(g); if (d !== null && d >= d0 + 0.02) { next = { add: g - G, pct: Math.round(d * 100) }; break; } }
+    for (let g = step; step && g <= lim; g += step) { const d = disc(g); if (d !== null && d >= d0 + 0.02) { next = { add: g, pct: Math.round(d * 100) }; break; } }
     return { pct: Math.round(d0 * 100), next, saved: Math.max(0, Math.round(G * rate - cost)) };
   }
   function discHTML(sku) {
@@ -1354,16 +1376,17 @@
     const sku = btn.closest('.tea').dataset.sku, t = M.teas.find(x => x.sku === sku);
     if (!t) return;
     const p = chosenPack(t);
-    let it = C.items.find(i => i.sku === sku && i.grams === p.grams && !i.gone);
+    // Є зафіксована фасовка цієї ваги — додаємо до неї; інакше — до позиції, якій кошик сам підбирає фасування
+    let it = C.items.find(i => i.sku === sku && i.grams === p.grams && !i.gone && i.fixed) || C.items.find(i => i.sku === sku && i.grams === p.grams && !i.gone && !i.fixed);
     if (!it) {
-      C.items = C.items.filter(i => !(i.sku === sku && i.grams === p.grams));
+      C.items = C.items.filter(i => !(i.sku === sku && i.grams === p.grams && !i.fixed));
       it = { sku, grams: p.grams, qty: 0, name: t.name, price: p.price, whole: p.whole };
       if (cartMax(it) < 1) { snack(noMoreText(t, sku), 'Відкрити кошик', () => cartOpen($('#cartBtn'))); return; }
       C.items.push(it);
     } else if (it.qty >= cartMax(it)) { snack(noMoreText(t, sku), 'Відкрити кошик', () => cartOpen($('#cartBtn'))); return; }
     it.qty += 1;
     track('add_to_cart', { currency: 'UAH', value: it.price, items: [gaItem(it, 1)] });
-    const mg = cartMerge(sku);
+    const mg = it.fixed ? null : cartMerge(sku);
     cartSave();
     cartPaint();
     if (mg) {
@@ -1381,20 +1404,60 @@
   function cartStep(key, d) {
     const it = C.items.find(i => lineKey(i) === key);
     if (!it || it.gone) return;
+    // Мінус на незафіксованій позиції: менше на найменший крок, у менші фасування (100 → 75 = 50 + 25 → 50 → 25 г)
+    if (d < 0 && !it.fixed && !it.whole) {
+      const r = autoLess(it.sku);
+      if (r) {
+        const before = autoLines(it.sku), was = costOf(before), sizes = new Set(before.map(i => i.grams));
+        const fresh = autoReplace(it.sku, r.t, r.combo);
+        const small = loosePacks(r.t)[0];
+        track('remove_from_cart', { currency: 'UAH', value: Math.max(0, Math.round(was - costOf(fresh))), items: [gaItem({ sku: it.sku, grams: small.grams, name: r.t.name, price: small.price }, 1)] });
+        cartSave();
+        cartPaint();
+        const row = $(`#cart [data-key="${CSS.escape(key)}"]`) || $(`#cart .ci[data-key^="${CSS.escape(it.sku + '|')}"]:not([data-key$="|f"])`);
+        const b = row && $('[data-act="cart-dec"]', row);
+        if (b) b.focus({ preventScroll: true });
+        const msg = `${r.t.name}: менше — ${r.g} г (${comboText(fresh)})`;
+        sayNow(msg);
+        if (fresh.some(i => !sizes.has(i.grams))) snack(`Зменшили до ${r.g} г: ${comboText(fresh)}`); // з'явилася менша фасовка — показуємо, як переклали
+        return;
+      }
+      if (M.loaded) return; // менше вже нікуди: лишилась найменша фасовка, прибрати — кнопкою «Прибрати»
+    }
     const next = it.qty + d;
     if (next < 1) return;
     if (d > 0 && next > cartMax(it)) { const t = M.teas.find(x => x.sku === it.sku); const m = noMoreText(t, it.sku); sayNow(m); snack(m); return; }
     it.qty = next;
     if (d < 0) track('remove_from_cart', { currency: 'UAH', value: it.price, items: [gaItem(it, 1)] });
     else track('add_to_cart', { currency: 'UAH', value: it.price, items: [gaItem(it, 1)] });
-    const mg = cartMerge(it.sku);
+    const mg = it.fixed || it.whole ? null : cartMerge(it.sku);
     cartSave();
     cartPaint();
-    // Позицію могли злити з іншою: фокус — на ту саму кнопку, якщо рядок лишився, інакше на першу позицію цього чаю
-    const row = $(`#cart [data-key="${CSS.escape(key)}"]`) || $(`#cart .ci[data-key^="${CSS.escape(it.sku + '|')}"]`);
+    // Позицію могли злити з іншою: фокус — на ту саму кнопку, якщо рядок лишився, інакше на першу незафіксовану позицію цього чаю
+    const row = $(`#cart [data-key="${CSS.escape(key)}"]`) || $(`#cart .ci[data-key^="${CSS.escape(it.sku + '|')}"]:not([data-key$="|f"])`);
     const b = row && $(`[data-act="${d > 0 ? 'cart-inc' : 'cart-dec'}"]`, row);
     if (b) b.focus({ preventScroll: true });
     if (mg) { sayNow(mg.text); snack(mg.text); } else sayNow(`${lineLabel(it)}: ${it.qty}`);
+  }
+  /* «Зафіксувати фасовку 50 грамів» (Юрій 19.12): зафіксована позиція не зливається з іншими й не дробиться — плюс і
+     мінус додають чи прибирають пакет саме цієї ваги. Той самий чай іншої ваги — окремою позицією. Залишок на складі
+     спільний для всіх позицій чаю. Зняв галочку — позиція знову серед тих, яким кошик сам підбирає фасування. */
+  function cartFix(key, on) {
+    const it = C.items.find(i => lineKey(i) === key);
+    if (!it || it.gone || it.whole || !!it.fixed === on) return;
+    const twin = C.items.find(i => i !== it && i.sku === it.sku && i.grams === it.grams && !i.gone && !!i.fixed === on);
+    it.fixed = on;
+    if (twin) { twin.qty = Math.min(CART_MAX, twin.qty + it.qty); C.items.splice(C.items.indexOf(it), 1); } // одна позиція на вагу
+    const keep = twin || it;
+    const mg = cartMerge(it.sku);
+    cartSave();
+    cartPaint();
+    const w = `${it.grams} ${plural(it.grams, 'грам', 'грами', 'грамів')}`;
+    const box = $(`#cart [data-key="${CSS.escape(lineKey(keep))}"] [data-act="cart-fix"]`) || $(`#cart .ci[data-key^="${CSS.escape(it.sku + '|')}"] [data-act="cart-fix"]`);
+    if (box) box.focus({ preventScroll: true });
+    const msg = on ? `Фасовку ${w} зафіксовано` : `Фасовка ${w} більше не зафіксована: кошик сам підбере вигідніше`;
+    sayNow(mg ? `${msg}. ${mg.text}` : msg);
+    if (mg) snack(mg.text);
   }
   // «Більше немає»: скільки є на складі й скільки вже в кошику
   function noMoreText(t, sku) {
@@ -1661,12 +1724,14 @@
     else {
       if (it.oldPrice != null) h += `<p class="ci-flag">ціна оновилася: було ${it.oldPrice} грн</p>`;
       h += `<div class="ci-row"><div class="qty" role="group" aria-label="Кількість: ${label}">` +
-        `<button type="button" class="qty-btn" data-act="cart-dec" aria-label="Менше: ${label}"${it.qty <= 1 ? ' aria-disabled="true"' : ''}>−</button>` +
+        `<button type="button" class="qty-btn" data-act="cart-dec" aria-label="Менше: ${label}"${(it.fixed || it.whole || !M.loaded ? it.qty <= 1 : !autoLess(it.sku)) ? ' aria-disabled="true"' : ''}>−</button>` +
         `<span class="qty-n">${it.qty}</span>` +
         `<button type="button" class="qty-btn" data-act="cart-inc" aria-label="Більше: ${label}"${it.qty >= max ? ' aria-disabled="true"' : ''}>+</button></div>` +
+        (it.whole ? '' : `<div class="ci-fixw"><label class="ci-fix"><input type="checkbox" data-act="cart-fix"${it.fixed ? ' checked' : ''}>` +
+          `<span>Зафіксувати фасовку ${it.grams} ${plural(it.grams, 'грам', 'грами', 'грамів')}</span></label></div>`) +
         `<span class="ci-sum">${it.price * it.qty} грн</span></div>`;
       if (it.qty >= max && max < CART_MAX) { const t = M.teas.find(x => x.sku === it.sku); h += `<p class="ci-limit">${esc(noMoreText(t, it.sku))}</p>`; }
-      const mine = looseLines(it.sku);
+      const mine = looseAll(it.sku);
       if (!it.whole && mine[mine.length - 1] === it) h += discHTML(it.sku);
     }
     return h + `<button type="button" class="linkbtn ci-rm" data-act="cart-rm" aria-label="Прибрати: ${label}">Прибрати</button></li>`;
@@ -2536,6 +2601,7 @@
       if (a === 'cart-close') { cartClose(); return; }
       if (a === 'cart-inc' || a === 'cart-dec') { cartStep(act.closest('[data-key]').dataset.key, a === 'cart-inc' ? 1 : -1, a); return; }
       if (a === 'cart-rm') { cartRemove(act.closest('[data-key]').dataset.key); return; }
+      if (a === 'cart-fix') { cartFix(act.closest('[data-key]').dataset.key, act.checked); return; }
       if (a === 'cart-checkout') { cartCheckout(); return; }
       if (a === 'review') { reviewStart(act); return; } // посилання відкривається саме
       if (a === 'revs-all') { const sku = act.closest('.tea').dataset.sku; S.revAll = sku; const el = rerenderCard(sku); if (el) { const h = el.querySelector('.revs-h'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } return; }

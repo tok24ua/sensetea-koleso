@@ -422,6 +422,16 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .qty-btn[aria-disabled="true"] { color: var(--t60); cursor: default; }
 .qty-n { min-width: 32px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ci-sum { font: 700 20px/24px var(--display); color: var(--dianhong); }
+/* «Зафіксувати фасовку 50 грамів» (Юрій 19.12): позиція не зливається й не дробиться. Вузький кошик — галочка під
+   лічильником, широкий (від 460 px) — праворуч від нього. Галочка — папір з обідком дяньхуну, вибрана — дяньхун з молочною позначкою. */
+.ci { container-type: inline-size; }
+.ci-row { flex-wrap: wrap; row-gap: 2px; }
+.ci-fixw { order: 3; flex: 1 0 100%; }
+.ci-fix { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--puer); cursor: pointer; }
+.ci-fix input { flex: none; width: 22px; height: 22px; margin: 0; -webkit-appearance: none; appearance: none; border: 2px solid var(--dianhong); border-radius: 4px; background: var(--card) center / 14px 14px no-repeat; box-shadow: var(--depth-1); cursor: pointer; }
+.ci-fix input:checked { background-color: var(--dianhong); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.4 5.6 10.4 11.5 3.8' fill='none' stroke='%23f3ebdd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.ci-fix input:focus-visible { outline: 2px solid var(--puer); outline-offset: 2px; }
+@container (min-width: 460px) { .ci-fixw { order: 0; flex: 0 1 auto; margin-right: auto; } }
 .ci-limit { margin: 6px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
 /* Знижка за вагу (Юрій 19.12): під останньою позицією чаю і біля «Разом» */
 .ci-disc { margin: 6px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; color: var(--dianhong); }
