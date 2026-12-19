@@ -12,7 +12,7 @@
     orderTelegram: '', // @order-telegram
     // Куди веде «Залишити відгук» у картці чаю: Telegram людини або бота. Поки порожньо — посилання для питань,
     // а шаблон відгуку («Відгук про чай … (артикул):») копіюється, щоб його вставити в чат.
-    reviewsTelegram: '',
+    reviewsTelegram: 'https://t.me/senseTea/49', // Юрій 19.12: допис каналу @senseTea, під ним відгуки в коментарях
     // «Написати в Telegram» у підвалі й у повідомленні про помилку
     questionsTelegram: 'https://t.me/senseTea', // @questions-telegram
     cardsUrl: 'cards.json',
@@ -2093,7 +2093,10 @@
     return m && UA_MONTHS[+m[2] - 1] ? `${+m[3]} ${UA_MONTHS[+m[2] - 1]} ${m[1]}` : '';
   }
   const reviewText = t => `Відгук про чай «${t.display}» (${t.sku}):\n`;
-  const reviewHref = t => (CONFIG.reviewsTelegram ? tgLink(CONFIG.reviewsTelegram, reviewText(t)) : CONFIG.questionsTelegram);
+  // Допис каналу (посилання закінчується номером) відкриваємо як є, а шаблон відгуку копіюємо — його вставляють у коментар.
+  // Чат людини чи бота відкриваємо з уже вписаним шаблоном.
+  const reviewPost = () => /\/\d+\/?$/.test(CONFIG.reviewsTelegram || '');
+  const reviewHref = t => (!CONFIG.reviewsTelegram ? CONFIG.questionsTelegram : reviewPost() ? CONFIG.reviewsTelegram : tgLink(CONFIG.reviewsTelegram, reviewText(t)));
   function revsHTML(t) {
     const list = reviewsOf(t), all = S.revAll === t.sku, shown = all ? list : list.slice(0, 2);
     let h = `<section class="revs" aria-labelledby="revs-${esc(t.sku)}"><h4 class="revs-h" id="revs-${esc(t.sku)}">Відгуки${list.length ? ` · ${list.length}` : ''}</h4>`;
@@ -2111,7 +2114,7 @@
     const t = M.teas.find(x => x.sku === a.dataset.sku);
     if (!t) return;
     track('review_start', { item_id: t.sku, item_name: t.name });
-    if (!CONFIG.reviewsTelegram) copyText(reviewText(t)).then(ok => { if (ok) snack('Шаблон відгуку скопійовано. Встав його в чат і допиши'); });
+    if (!CONFIG.reviewsTelegram || reviewPost()) copyText(reviewText(t)).then(ok => { if (ok) snack(reviewPost() ? 'Шаблон відгуку скопійовано. Встав його в коментар до допису й допиши' : 'Шаблон відгуку скопійовано. Встав його в чат і допиши'); });
   }
   function cardHTML(r) {
     const t = r.t, open = S.open === t.sku, n = S.sel.length;
