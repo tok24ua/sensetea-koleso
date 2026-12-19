@@ -427,9 +427,14 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .cart-empty .cart-min { margin: -4px 0 0; }
 .cart-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 /* Промокод і коментар у кошику (Юрій 19.12) */
-.cart-extra { display: grid; gap: 14px; padding: 6px 0 18px; }
-.cx-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.cx-row .cx-hint { margin: 0; }
+.cart-extra { display: grid; gap: 14px; padding: 2px 0 18px; }
+.cart-extra[hidden] { display: none; }
+.cx-set { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cx-legend { padding: 0; margin: 0 0 8px; font: 700 18px/24px var(--display); color: var(--puer); }
+.cx-grid { display: grid; gap: 12px; }
+@media (min-width: 560px) { .cx-grid { grid-template-columns: 1fr 1fr; } .cx-city, .cx-phone { grid-column: 1 / -1; } }
+.cx-note-w { position: relative; }
+.cx-note.has-mic { padding-right: 56px; }
 .cx-l { display: block; margin: 0 0 6px; font: 600 16px/22px var(--text); color: var(--puer); }
 .cx-l span { font-weight: 500; color: var(--t82); }
 .cx-in { display: block; width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--puer); font: 400 17px/24px var(--text); box-shadow: inset 0 1px 2px rgba(43, 29, 22, .06); }
@@ -437,10 +442,22 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .cx-note { min-height: 96px; resize: vertical; }
 .cx-hint { margin: 6px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .cx-hint[hidden] { display: none; }
-.cx-mic { flex: none; height: 44px; padding: 0 14px; font-size: 16px; }
-.cx-mic[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); }
+/* Мікрофон у правому куті поля коментаря */
+.cx-mic { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dianhong); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color .16s ease; }
+.cx-mic svg { width: 24px; height: 24px; }
+@media (hover: hover) and (pointer: fine) { .cx-mic:hover { background: #f1e5dc; } }
+.cx-mic[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); box-shadow: 0 0 0 4px #ecdcd2; animation: cx-mic 1.4s ease-in-out infinite; }
+@keyframes cx-mic { 50% { box-shadow: 0 0 0 8px #f3e8e1; } }
+@media (prefers-reduced-motion: reduce) { .cx-mic[aria-pressed="true"] { animation: none; } }
 .cart-acts .btn { width: 100%; }
 .cart-clear { margin: 4px 0 12px -8px; }
+/* «Очистити кошик» ліворуч, «Додатково» праворуч (Юрій 19.12) */
+.cart-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px -8px 10px; }
+.cart-tools .linkbtn { margin: 0; }
+.cart-more { color: var(--dianhong); font-weight: 600; }
+.cart-more::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(45deg); transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
+.cart-more[aria-expanded="true"]::after { transform: translateY(1px) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .cart-more::after { transition: none; } }
 .cart-empty { padding: 28px 0; text-align: center; }
 .cart-empty p { margin: 0 0 16px; color: var(--t82); }
 .manual { margin-top: 12px; }
