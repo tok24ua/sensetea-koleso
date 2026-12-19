@@ -561,7 +561,8 @@
   // людина. Альбом, а не трек (Юрій 19.12, 15:45: «музика зупинилась — треба знову йти вмикати»): після «Changing Light»
   // плеєр сам грає далі всі 8 треків, 34 хвилини. Повтору й автостарту вбудований плеєр Bandcamp не має. Малий плеєр (42 px),
   // щоб, поки музика грає, він міг плавати внизу екрана (plDock).
-  const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/size=small/bgcol=f3ebdd/linkcol=8c3b24/artwork=small/transparent=true/';
+  // Без обкладинки (artwork=none): з маленькою обкладинкою й прозорим тлом Bandcamp накладав кнопку Play на назву альбому (Юрій 19.12, 17:11)
+  const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/size=small/bgcol=f3ebdd/linkcol=8c3b24/artwork=none/transparent=true/';
   // Плеєр з'являється, коли вперше вибирають «Платівку», і далі до кінця відвідування не зникає в жодному стилі,
   // щоб музика не переривалась (Юрій 19.12). Поки «Платівку» не вибирали, Bandcamp не вантажиться зовсім.
   const PL_KEY = 'sensetea-pleier';
