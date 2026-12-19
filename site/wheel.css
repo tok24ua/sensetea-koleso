@@ -174,6 +174,25 @@ img { max-width: 100%; }
 #stylCtl .spin { padding: 0 8px; }
 @media (max-width: 499px) { #stylCtl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Плеєр «Платівки» над перемикачем стилю: офіційний плеєр Bandcamp у кольорах сайту на папері depth-1 */
+/* «Платівка»: головка програвача в правому верхньому куті колеса (Юрій 19.12). Малюнок не ловить натискань — натискається
+   лише кругла основа (48 px), щоб не заважати колесу. Поки музика грає, голка лежить на краю платівки й за час пісні трохи
+   сповзає до центру; торкнувся основи — музика зупиняється, головка вертається на місце. Кольори — палітра: основа zoloto,
+   трубка світлий Настін, головка дяньхун, обведення dianhong-deep, противага й голка — тепла сталь, як шпилька. */
+.pl-tone { position: absolute; right: 0; top: 0; z-index: 3; width: 30%; aspect-ratio: 1; pointer-events: none; }
+.wheel-box:not([data-styl="plativka"]) .pl-tone { display: none; }
+.pl-tone svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pl-arm { --arm-a: 0deg; transform-origin: 83.333% 16.667%; transform: rotate(var(--arm-a)); will-change: transform; filter: drop-shadow(0 3px 3px rgba(43, 29, 22, .35)); }
+.pl-base { filter: drop-shadow(0 2px 2px rgba(43, 29, 22, .35)); }
+.pl-btn { position: absolute; left: 83.333%; top: 16.667%; width: 48px; height: 48px; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pl-btn:focus-visible { outline: 3px solid var(--puer); outline-offset: 0; }
+.pl-title:focus { outline: none; } /* сюди повертаємо фокус після натискання в плеєрі */
+/* Поки грає: кільце довкола монети пульсує в темпі пісні й за 16 ударів обходить кольори айдентики. Монету не чіпаємо:
+   кільце лежить у темній смузі між монетою й канавками. Зменшений рух — кільце стоїть, без пульсу й переливу. */
+.wheel-box[data-styl="plativka"].is-playing .hub-fix::before { content: ""; position: absolute; inset: -5px; border: 3px solid var(--nastii); border-radius: 50%; pointer-events: none;
+  animation: pl-beat var(--pl-beat, .79s) cubic-bezier(.23, 1, .32, 1) infinite, pl-colors calc(var(--pl-beat, .79s) * 16) linear infinite; }
+@keyframes pl-beat { 0% { opacity: 1; transform: scale(1.02); } 70%, 100% { opacity: .5; transform: scale(1); } }
+@keyframes pl-colors { 0%, 100% { border-color: var(--nastii); } 25% { border-color: var(--zoloto); } 50% { border-color: var(--dianhong); } 75% { border-color: var(--shavliia); } }
+@media (prefers-reduced-motion: reduce) { .wheel-box[data-styl="plativka"].is-playing .hub-fix::before { animation: none; opacity: 1; } }
 .player { margin: 12px 0 0; padding: 10px 10px 8px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--depth-1); }
 .player[hidden] { display: none; }
 .pl-title { margin: 0 0 6px; font: 700 18px/22px var(--display); color: var(--puer); }
