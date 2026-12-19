@@ -2288,11 +2288,14 @@
   // Крапка — кружечок дяньхуну в пів літери (`.fy-dot`), для читача екрана прихований: він чує «Xiaguan з 1941 року».
   // Крапка тримається за назву нерозривним пробілом, а рік — за крапку: рядок не почнеться з крапки.
   function factoryHTML(name, year) {
-    return year ? `${esc(name)}<span class="fy">\u00a0<span class="fy-dot" aria-hidden="true"></span>\u00a0з\u00a0${year}\u00a0року</span>` : esc(name);
+    return year ? `<span class="fn">${esc(name)}</span><span class="fy">\u00a0<span class="fy-dot" aria-hidden="true"></span>\u00a0з\u00a0${year}\u00a0року</span>` : `<span class="fn">${esc(name)}</span>`;
   }
+  // Блок походження (Юрій 19.12, 18:25: «все одним кольором — повиділяти іншим кольором, іншими шрифтами в рамках айдентики»):
+  // підписи рядків — дяньхун; українська назва — шрифтом назв чаїв (Philosopher 700); ієрогліфи — дяньхун; фабрика — напівжирна,
+  // рік — приглушений, після великої дяньхунової крапки.
   function originHTML(t) {
     const o = originOf(t), rows = [];
-    if (o.tr || o.hanzi) rows.push(['Китайська назва', [o.tr ? esc(o.tr) : '', o.hanzi ? `<span class="hz" lang="zh">${esc(o.hanzi)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>')]);
+    if (o.tr || o.hanzi) rows.push(['Китайська назва', [o.tr ? `<span class="tr">${esc(o.tr)}</span>` : '', o.hanzi ? `<span class="hz" lang="zh">${esc(o.hanzi)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true"> · </span>')]);
     if (o.factory) rows.push(/^farm/i.test(o.factory) ? ['Виробництво', 'фермерське'] : ['Фабрика', factoryHTML(o.factory, o.founded)]);
     // Регіон — лише коли він є в усіх чаїв на сайті (Юрій 19.12: «поки не вказуємо, якщо в нас нема всіх регіонів»).
     // Щойно Олег заповнить регіони для всіх, рядок з'явиться сам.
