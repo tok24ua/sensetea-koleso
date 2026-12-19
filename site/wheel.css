@@ -356,12 +356,14 @@ img { max-width: 100%; }
 .stock { margin: 4px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 /* Походження в розгорнутій картці (Юрій 19.12): підпис 14 px, значення 17 px; ієрогліфи — системним китайським шрифтом */
 .origin { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--atlas); }
-.origin .fy { color: var(--t82); white-space: nowrap; } /* рік заснування фабрики — Юрій 19.12 */
+.origin .fy { color: var(--t68); white-space: nowrap; } /* рік заснування фабрики — Юрій 19.12 */
 .origin .fy-dot { display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--dianhong); vertical-align: middle; } /* велика крапка перед роком (Юрій 19.12, 16:35) */
 .origin div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
-.origin dt { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t82); }
+.origin dt { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--dianhong); } /* підписи рядків — дяньхун (Юрій 19.12, 18:25) */
+.origin .tr { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 24px; color: var(--puer); } /* українська назва — шрифтом назв чаїв */
+.origin .fn { font-weight: 600; }
 .origin dd { margin: 0; font-size: 17px; line-height: 24px; color: var(--puer); overflow-wrap: anywhere; }
-.origin .hz { font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+.origin .hz { font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 20px; line-height: 24px; letter-spacing: .04em; color: var(--dianhong); }
 @media (max-width: 420px) { .origin div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .stock .low { display: inline-block; padding: 1px 8px; border-radius: 4px; background: #e7d6c7; color: var(--dianhong); font-weight: 600; } /* 12 % дяньхуну на молоці; контраст 6,3 : 1 */
 /* Відгуки про чай (Юрій 19.12): у розгорнутій картці після «У кошик» — цитати з лівою смугою настою, підпис і дата
