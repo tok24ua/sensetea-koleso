@@ -1586,11 +1586,10 @@
     sayNow(mg ? `${msg}. ${mg.text}` : msg);
     if (mg) snack(mg.text);
   }
-  // «Більше немає»: без цифр складу — залишків покупцю не показуємо (Юрій 19.12, 17:24)
+  // Межа складу — коротко й без цифр (Юрій 19.12, 17:24 і 17:41: «не пиши так довго… це все, що є в наявності»)
   function noMoreText(t, sku) {
     if (!t || !t.availableGrams) return 'Більше немає в наявності';
-    const inCart = C.items.some(i => i.sku === sku && !i.gone);
-    return inCart ? 'Більше немає: у кошику вже весь залишок цього чаю' : 'Більше немає в наявності';
+    return C.items.some(i => i.sku === sku && !i.gone) ? 'Це все, що є в наявності' : 'Стільки немає в наявності';
   }
   function cartRemove(key) {
     const k = C.items.findIndex(i => lineKey(i) === key);
