@@ -402,6 +402,9 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .qty-n { min-width: 32px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ci-sum { font: 700 20px/24px var(--display); color: var(--dianhong); }
 .ci-limit { margin: 6px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+/* Знижка за вагу (Юрій 19.12): під останньою позицією чаю і біля «Разом» */
+.ci-disc { margin: 6px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; color: var(--dianhong); }
+.cart-saved { margin: 2px 0 0; font-size: 15px; line-height: 21px; font-weight: 600; color: var(--dianhong); }
 .ci-rm { margin: 2px 0 0 -8px; font-size: 15px; }
 .cart-foot { padding: 10px 16px 14px; border-top: 1px solid var(--line); background: var(--card); }
 .cart-total { margin: 0; font-size: 18px; line-height: 26px; }
