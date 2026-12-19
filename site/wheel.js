@@ -1046,7 +1046,10 @@
     box.addEventListener('pointercancel', end);
     box.addEventListener('dragstart', e => e.preventDefault());
     const wheel = $('#wheel');
-    wheel.addEventListener('focusin', () => { SP.focus = true; });
+    // Фокус зупиняє колесо лише з клавіатури (Юрій 19.12): клацання мишею теж ставить фокус у коло, і колесо стояло,
+    // доки не клацнеш деінде, — здавалося, що швидкість «глючить». Для миші є своя пауза — над колом і 6 с після смаку.
+    const kbFocus = el => { try { return el.matches(':focus-visible'); } catch (e) { return true; } };
+    wheel.addEventListener('focusin', e => { SP.focus = kbFocus(e.target); });
     wheel.addEventListener('focusout', e => { if (!wheel.contains(e.relatedTarget)) { SP.focus = false; spinHold(1500); } });
     if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(es => { SP.seen = es[0].isIntersecting; }).observe(box);
     document.addEventListener('visibilitychange', () => { SP.last = performance.now(); });
