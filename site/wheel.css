@@ -413,6 +413,19 @@ html.locked .snack { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: au
 .cart-min b { font-weight: 700; color: var(--dianhong); white-space: nowrap; }
 .cart-empty .cart-min { margin: -4px 0 0; }
 .cart-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+/* Промокод і коментар у кошику (Юрій 19.12) */
+.cart-extra { display: grid; gap: 14px; padding: 6px 0 18px; }
+.cx-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.cx-row .cx-hint { margin: 0; }
+.cx-l { display: block; margin: 0 0 6px; font: 600 16px/22px var(--text); color: var(--puer); }
+.cx-l span { font-weight: 500; color: var(--t82); }
+.cx-in { display: block; width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--puer); font: 400 17px/24px var(--text); box-shadow: inset 0 1px 2px rgba(43, 29, 22, .06); }
+.cx-in::placeholder { color: var(--t68); opacity: 1; }
+.cx-note { min-height: 96px; resize: vertical; }
+.cx-hint { margin: 6px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.cx-hint[hidden] { display: none; }
+.cx-mic { flex: none; height: 44px; padding: 0 14px; font-size: 16px; }
+.cx-mic[aria-pressed="true"] { background: var(--dianhong); color: var(--moloko); }
 .cart-acts .btn { width: 100%; }
 .cart-clear { margin: 4px 0 12px -8px; }
 .cart-empty { padding: 28px 0; text-align: center; }
