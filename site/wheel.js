@@ -882,7 +882,8 @@
   }
 
   /* ================= Обертання колеса ================= */
-  // Колесо повільно крутиться; швидкість — «Стоп · Повільно · Швидше» під колесом (вибір пам'ятає браузер).
+  // Колесо за замовчуванням крутиться швидко (Юрій 19.12); швидкість — «Стоп · Повільно · Швидко» під колесом
+  // (вибір пам'ятається до кінця відвідування). Нова швидкість настає плавно: колесо помітно сповільнюється чи зупиняється.
   // Колесо можна крутнути пальцем або мишею: сильніший змах розкручує швидше, далі швидкість повертається до вибраної.
   // Підписи перевертаються, щоб завжди читались; числа повертаються чвертями, щоб стояли майже рівно.
   // Колесо стоїть, поки над ним миша, поки фокус у колесі, 6 с після натискання на смак, поза екраном і у прихованій вкладці.
@@ -890,7 +891,7 @@
   const SPIN_KEY = 'sensetea-obertannia';
   const SPEEDS = { stop: 0, slow: 360 / 110 * 1.2, fast: 360 / 45 * 1.2 }; // на 20 % швидше за початкові (Юрій 18.12): оберт ≈ 92 с і ≈ 38 с
   const FLIP = 16; // на скільки градусів підпис має відійти за вертикаль, щоб перевернутись (сектор під позначкою — ±15°)
-  const SP = { speed: 'slow', phi: 0, w: 0, tw: 0, pw: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
+  const SP = { speed: 'fast', phi: 0, w: 0, tw: 0, pw: 0, vel: null, drag: null, hover: false, focus: false, seen: true, hold: 0, last: 0, raf: 0, lbls: [], cnts: [] };
   function spinApply(force) {
     const svg = $('#wheel'), rot = $('#wheelRot');
     if (!svg || !rot) return;
@@ -950,6 +951,10 @@
   function spinPaint() { $$('#spinCtl [data-spin]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spin === SP.speed))); }
   function setSpin(v) {
     if (!(v in SPEEDS)) return;
+    // Плавний перехід: колесо, що крутилось, не перескакує на нову швидкість, а сповільнюється (чи розганяється) за ≈ 1 с —
+    // так видно, що натискання змінило саме швидкість. При зменшеному русі — одразу.
+    const was = SPEEDS[SP.speed] || 0;
+    if (SP.vel === null && was && !reduceMotion.matches && !SP.drag && !ASK.tween && !RL.on && performance.now() > SP.hold) SP.vel = was;
     SP.speed = v; SP.hold = 0;
     try { sessionStorage.setItem(SPIN_KEY, v); } catch (e) { /* приватний режим */ }
     spinPaint(); spinKick();
@@ -979,7 +984,7 @@
     // Вибір швидкості пам'ятаємо лише до кінця відвідування: кожен новий захід колесо знову крутиться повільно.
     // Старий збережений вибір (раніше лежав у localStorage) прибираємо, щоб «Стоп» не лишався назавжди.
     try { localStorage.removeItem(SPIN_KEY); saved = sessionStorage.getItem(SPIN_KEY); } catch (e) { /* приватний режим */ }
-    SP.speed = saved in SPEEDS ? saved : (reduceMotion.matches ? 'stop' : 'slow');
+    SP.speed = saved in SPEEDS ? saved : (reduceMotion.matches ? 'stop' : 'fast');
     spinPaint();
     const box = $('#wheelBox');
     const ang = e => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
