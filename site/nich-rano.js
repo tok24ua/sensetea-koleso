@@ -60,6 +60,23 @@
   const rz = new URLSearchParams(location.search).get('rezhym');
   if (rz === 'nich' || rz === 'den') { const a = auto(); store.set({ mode: rz, until: a.next, dark: a.dark }); }
   if (rz === 'sam') store.set(null);
-  if (decide().night) H.classList.add('nich', 'nich-wait');
-  window.__nichSky = { sky, auto, decide, choose, dm: DM };
+  // Уночі картинки шапки — одразу: нічне небо й кремова монета починають вантажитись ще до розбору сторінки, а рядок
+  // у index.html просто після шапки підставляє їх (early). Без цього на повільному телефоні нічна шапка з'являлась лише після
+  // wheel.js, на кілька секунд пізніше за денну (перевірка 19.12: найбільший малюнок уночі 4,7 с проти 1,8 с удень).
+  // Монету не перемальовуємо — це готовий файл, той самий, що ставить nich.js.
+  const N = { scene: 'hero-nich.svg', still: 'hero-nich-bez-rukhu.svg', coin: 'moneta/sensetea-coin-svitlyi-nastii.svg' };
+  function preload() {
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const href of [still ? N.still : N.scene, N.coin]) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = href; document.head.appendChild(l); }
+  }
+  function early() {
+    if (!H.classList.contains('nich')) return;
+    const src = document.querySelector('.hero picture source'), img = document.querySelector('.hero .scene'), coin = document.querySelector('.hero .coin'), tc = document.querySelector('meta[name="theme-color"]');
+    if (src) src.setAttribute('srcset', N.still);
+    if (coin) coin.setAttribute('src', N.coin);
+    if (tc) tc.setAttribute('content', '#2B1D16');
+    if (img) { img.addEventListener('load', () => H.classList.remove('nich-wait'), { once: true }); img.setAttribute('src', N.scene); }
+  }
+  if (decide().night) { H.classList.add('nich', 'nich-wait'); preload(); }
+  window.__nichSky = { sky, auto, decide, choose, early, dm: DM };
 })();

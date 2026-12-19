@@ -28,18 +28,33 @@
     if (coin && coin.getAttribute('src') !== (S.night ? COIN.nich : COIN.den)) coin.setAttribute('src', S.night ? COIN.nich : COIN.den);
     const m = $('meta[name="theme-color"]'); if (m) m.setAttribute('content', S.night ? '#2B1D16' : '#F3EBDD');
   }
-  // Кнопка під сонцем; на комп'ютері шапка низька — тоді праворуч від сонця (там лише небо), інакше ліворуч
+  // Кнопка під сонцем; на комп'ютері шапка низька — тоді праворуч від сонця (там лише небо), інакше ліворуч. Кнопка не лягає
+  // на рядки напису й пояснення, на монету й сонце (перевірка 19.12: на планшеті й телефоні лежачи вона закривала кінець
+  // пояснення): спершу — під сонцем, нижче за рядок тексту, якщо він там; потім праворуч і ліворуч від сонця; потім правий
+  // нижній кут шапки. Чистого місця немає — під сонцем, як раніше.
+  function busy(cx, cy, rs) {
+    const hr = B.hero.getBoundingClientRect(), out = [{ l: cx - rs, t: cy - rs, r: cx + rs, b: cy + rs }];
+    for (const el of B.hero.querySelectorAll('.hero-in p, .coin')) {
+      if (el.tagName === 'IMG') { const r = el.getBoundingClientRect(); out.push({ l: r.left - hr.left, t: r.top - hr.top, r: r.right - hr.left, b: r.bottom - hr.top }); continue; }
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      for (const r of rg.getClientRects()) if (r.width) out.push({ l: r.left - hr.left - 6, t: r.top - hr.top - 3, r: r.right - hr.left + 6, b: r.bottom - hr.top + 3 });
+    }
+    return out;
+  }
   function place() {
     if (!B) return;
     const w = B.hero.clientWidth, h = B.hero.clientHeight, s = Math.max(w / SUN.W, h / SUN.H), ox = w - SUN.W * s;
     const cx = ox + SUN.x * s, cy = SUN.y * s, rs = SUN.r * s, r = Math.max(22, rs * 1.1);
     B.sun.style.cssText = `left:${(cx - r).toFixed(1)}px;top:${(cy - r).toFixed(1)}px;width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px`;
-    const bw = B.btn.offsetWidth || 80, bh = B.btn.offsetHeight || 32, below = cy + rs + 8, mid = Math.max(8, Math.min(h - bh - 6, cy - bh / 2));
-    let x, y;
-    if (below + bh + 6 <= h) { x = Math.min(w - 10 - bw, Math.max(10, cx - bw / 2)); y = below; }
-    else if (cx + rs + 12 + bw <= w - 10) { x = cx + rs + 12; y = mid; }
-    else { x = Math.max(10, cx - rs - 12 - bw); y = mid; }
-    B.btn.style.left = x.toFixed(1) + 'px'; B.btn.style.top = y.toFixed(1) + 'px';
+    const bw = B.btn.offsetWidth || 80, bh = B.btn.offsetHeight || 32, mid = Math.max(8, Math.min(h - bh - 6, cy - bh / 2));
+    const T = busy(cx, cy, rs), hits = (x, y) => T.filter(q => x < q.r && x + bw > q.l && y < q.b && y + bh > q.t);
+    const fit = (x, y) => x >= 10 && x + bw <= w - 10 && y >= 6 && y + bh <= h - 6;
+    const ux = Math.min(w - 10 - bw, Math.max(10, cx - bw / 2));
+    let uy = cy + rs + 8;
+    for (let k = 0, q; k < 4 && (q = hits(ux, uy)).length; k++) uy = Math.max(...q.map(o => o.b)) + 2;
+    const pos = [[ux, uy], [cx + rs + 12, mid], [cx - rs - 12 - bw, mid], [w - 10 - bw, h - bh - 6]].find(([x, y]) => fit(x, y) && !hits(x, y).length)
+      || [ux, Math.min(cy + rs + 8, h - bh - 6)];
+    B.btn.style.left = pos[0].toFixed(1) + 'px'; B.btn.style.top = pos[1].toFixed(1) + 'px';
   }
   function paint() {
     if (!B) return;
@@ -75,6 +90,7 @@
     B = { hero: hr, sun, btn, t: $('.nich-t', btn), sr: $('.sr', btn) };
     sun.addEventListener('click', flip); btn.addEventListener('click', flip);
     new ResizeObserver(place).observe(hr);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place); // шрифти змінюють перенесення рядків напису
   }
   sync(); apply(false); schedule();
 })();
