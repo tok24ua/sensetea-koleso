@@ -307,6 +307,7 @@ img { max-width: 100%; }
 .tea:not(.open) .desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
 .stock { margin: 4px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--t82); }
+.stock .low { display: inline-block; padding: 1px 8px; border-radius: 4px; background: #e7d6c7; color: var(--dianhong); font-weight: 600; } /* 12 % дяньхуну на молоці; контраст 6,3 : 1 */
 /* Відгуки про чай (Юрій 19.12): у розгорнутій картці після «У кошик» — цитати з лівою смугою настою, підпис і дата
    дрібніше, відповідь SenseTea під цитатою; у згорнутій — лише число відгуків біля залишку */
 .rev-n { white-space: nowrap; }
