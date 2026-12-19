@@ -19,8 +19,9 @@
     brewGrams: 5,
     // Фасування, вибране у відкритій картці чаю, поки покупець не вибрав інше (якщо в чаю таке є)
     defaultGrams: 50,
-    // Мінімальне замовлення, грн (Юрій 19.12): кошик показує поріг і скільки ще бракує. 0 — без порогу.
-    minOrder: 500,
+    // Мінімальне замовлення — вага чаю в кошику, г (Юрій 19.12: «не сума покупки, а грамовка»).
+    // Кошик показує поріг і скільки грамів ще бракує. 0 — без порогу.
+    minOrderGrams: 50,
     demoNote: '', // @demo-note
     // Монета в центрі колеса: пласка дяньхунова з гаслом, як печатка (вибір Олега 18.12, варіант В).
     // Об'ємна без гасла: 'koleso-moneta.webp'
@@ -1195,6 +1196,7 @@
   const posWord = n => plural(n, 'позиція', 'позиції', 'позицій');
   const liveItems = () => C.items.filter(i => !i.gone);
   const cartTotal = () => liveItems().reduce((a, i) => a + i.price * i.qty, 0);
+  const cartGrams = () => liveItems().reduce((a, i) => a + i.grams * i.qty, 0);
   function cartSave() {
     try {
       if (!C.items.length) { localStorage.removeItem(CART_KEY); return; }
@@ -1433,14 +1435,14 @@
     }
     return h + `<button type="button" class="linkbtn ci-rm" data-act="cart-rm" aria-label="Прибрати: ${label}">Прибрати</button></li>`;
   }
-  // Мінімальне замовлення (Юрій 19.12): у кошику завжди видно поріг, а поки сума менша — скільки бракує.
+  // Мінімальне замовлення — за вагою (Юрій 19.12): у кошику завжди видно поріг, а поки чаю менше — скільки грамів бракує.
   // «Оформити» не блокуємо: на сторінці немає сірих, недоступних кнопок, а замовлення й так підтверджують у Telegram.
   function cartMinHTML() {
-    const min = CONFIG.minOrder || 0, sum = cartTotal();
+    const min = CONFIG.minOrderGrams || 0, g = cartGrams();
     if (!min) return '';
-    return sum < min
-      ? `<p class="cart-min is-short">Мінімальне замовлення — ${min} грн. Додай чаю ще на <b>${min - sum} грн</b></p>`
-      : `<p class="cart-min">Мінімальне замовлення — ${min} грн</p>`;
+    return g < min
+      ? `<p class="cart-min is-short">Мінімальне замовлення — ${min} г чаю. Додай ще <b>${min - g} г</b></p>`
+      : `<p class="cart-min">Мінімальне замовлення — ${min} г чаю</p>`;
   }
   function cartPaint() {
     const n = C.items.length, btn = $('#cartBtn');
@@ -1453,7 +1455,7 @@
     if (!n) {
       body.innerHTML = C.undo
         ? '<div class="cart-empty"><p>Кошик очищено</p><div class="cart-empty-acts"><button type="button" class="btn btn-outline" data-act="cart-undo">Повернути</button><button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div></div>'
-        : `<div class="cart-empty"><p>Кошик порожній. Обери чай на колесі</p>${CONFIG.minOrder ? `<p class="cart-min">Мінімальне замовлення — ${CONFIG.minOrder} грн</p>` : ''}<button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div>`;
+        : `<div class="cart-empty"><p>Кошик порожній. Обери чай на колесі</p>${CONFIG.minOrderGrams ? `<p class="cart-min">Мінімальне замовлення — ${CONFIG.minOrderGrams} г чаю</p>` : ''}<button type="button" class="btn btn-outline" data-act="cart-close">Закрити</button></div>`;
       foot.hidden = true; foot.innerHTML = '';
       return;
     }
