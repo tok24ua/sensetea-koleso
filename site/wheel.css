@@ -40,9 +40,10 @@ img { max-width: 100%; }
 
 /* ---- Шапка і сцена ---- */
 .hero { position: relative; overflow: hidden; padding: 14px 0 22px; }
-/* Фон шапки — hero.svg з конструктора фонів (набір «Огляд чаю», зерно 1531). Обрізка як xMaxYMax slice:
-   на телефоні видно все (сонце й журавлі праворуч, гори внизу); у низькій широкій шапці — верх із сонцем і журавлями. */
-.scene { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; pointer-events: none; }
+/* Фон шапки — hero.svg з конструктора фонів (набір «Огляд чаю», зерно 1531). Обрізка як xMaxYMin slice: на будь-якій
+   ширині видно верх — сонце й журавлі праворуч; гори внизу частково ховаються під туман. (Раніше на 390–767 px
+   бралася нижня частина, і сонце з журавлями зникали — Юрій 19.12.) */
+.scene { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: right top; pointer-events: none; }
 /* Туман під текстом і плавний перехід у тло сторінки: текст читається без тіні */
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(ellipse 60% 70% at 50% 35%, rgba(243, 235, 221, .7) 0, rgba(243, 235, 221, 0) 100%), linear-gradient(180deg, rgba(243, 235, 221, 0) 30%, rgba(243, 235, 221, .7) 72%, var(--moloko) 100%); }
@@ -56,6 +57,10 @@ img { max-width: 100%; }
 /* Заголовок сторінки — над вибором стану, по центру; напис у шапці — звичайний текст у стилі заголовка */
 .page-title { margin: 0 0 14px; font: 700 30px/34px var(--display); color: var(--puer); text-align: center; }
 .lead { grid-column: 1 / -1; margin: 10px auto 0; max-width: 30em; font-size: 17px; line-height: 25px; color: var(--t82); text-align: center; }
+
+/* До 640 px напис у шапці — у два рядки («Обери чай за / відчуттям»): в один рядок його кінець налазив би
+   на журавлів праворуч угорі */
+@media (max-width: 639px) { .hero-title { max-width: 7.5em; margin-inline: auto; } }
 
 /* ---- Сітка сторінки ---- */
 .wrap { max-width: 1400px; margin: 0 auto; padding: 0 var(--pad); }
@@ -557,7 +562,6 @@ html.locked { overflow: hidden; }
 }
 @media (min-width: 768px) {
   :root { --pad: 32px; }
-  .scene { object-position: right top; }
   /* Напис по центру: туман — овал посередині шапки (сонце праворуч на вузьких екранах ховається під нього), і перехід у тло внизу */
   .hero::before { background: radial-gradient(ellipse 48% 90% at 50% 45%, rgba(243, 235, 221, .9) 0, rgba(243, 235, 221, .72) 55%, rgba(243, 235, 221, 0) 100%), linear-gradient(180deg, rgba(243, 235, 221, 0) 55%, var(--moloko) 100%); }
   .hero { padding: 20px 0 30px; }
