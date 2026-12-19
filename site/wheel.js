@@ -584,7 +584,7 @@
   // кольорами айдентики, а головка програвача лежить голкою на краю платівки й за час пісні трохи сповзає до центру.
   // Справжньої паузи Bandcamp ззовні не дає, тож головка зупиняє пісню: плеєр перезавантажується, наступний «Play» — з початку.
   const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0 };
-  const ARM_ON = 9, ARM_END = 15; // кут головки: голка на краю платівки → трохи ближче до центру наприкінці пісні
+  const ARM_ON = 22, ARM_END = 30; // кут головки: голка на платівці трохи всередині від краю (Юрій 19.12, 16:38: «дуже на краєчку») → ближче до центру наприкінці альбому
   const plTrack = () => CONFIG.plPlaySec || 2068;
   const plElapsed = () => PL.done + (PL.on && !PL.paused ? (performance.now() - PL.t0) / 1000 : 0);
   const plAngle = done => ARM_ON + (ARM_END - ARM_ON) * Math.min(1, done / plTrack());
@@ -607,10 +607,12 @@
     PL.endT = setTimeout(() => plStop(false), left * 1000);
   }
   function plStart() { PL.on = true; PL.paused = false; PL.done = 0; PL.t0 = performance.now(); PL.dock = true; PL.hide = false; plRun(); plPaint(); plDock(); }
+  // Пауза: головка повертається на місце, кільце-біт зупиняється (Юрій 19.12, 16:41: «імітація — лише поки плеєр грає»);
+  // «Play» знову — головка лягає на платівку там, де зупинилась пісня
   function plPause() {
     PL.done = plElapsed(); PL.paused = true;
     clearTimeout(PL.dropT); clearTimeout(PL.endT);
-    plArmTo(plAngle(PL.done), 0.3, 'ease-out');
+    plArmTo(0, 0.8, 'cubic-bezier(.23, 1, .32, 1)');
     plPaint();
   }
   function plResume() { PL.paused = false; PL.t0 = performance.now(); PL.hide = false; plRun(); plPaint(); plDock(); }
