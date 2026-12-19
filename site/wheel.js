@@ -565,7 +565,15 @@
   // але нехай там буде весь альбом»): назва треку, перемотка, попередній і наступний трек. Поки музика грає, він так само
   // плаває внизу екрана (plDock). Кольори — наші (тло молоко, посилання дяньхун), а не ті, що дає Bandcamp у коді.
   // Без обкладинки (artwork=none): з маленькою обкладинкою й прозорим тлом Bandcamp накладав кнопку Play на назву альбому (Юрій 19.12, 17:11)
-  const PL_SRC = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/size=large/bgcol=f3ebdd/linkcol=8c3b24/tracklist=false/artwork=none/transparent=true/';
+  const PL_BASE = 'https://bandcamp.com/EmbeddedPlayer/v=2/album=840571265/', PL_OPTS = 'size=large/bgcol=f3ebdd/linkcol=8c3b24/tracklist=false/artwork=none/transparent=true/';
+  // Пісні альбому (номер пісні в Bandcamp, тривалість у секундах, назва) — щоб після зупинки головкою продовжити з тієї самої
+  // пісні (Юрій 19.12, 18:25). Паузи ззовні Bandcamp не дає, тож головка перезапускає плеєр, але вже з цієї пісні: track=<номер>.
+  // Яка пісня грала, рахуємо за часом від «Play»; якщо в самому плеєрі перемикали пісні, оцінка може бути неточною.
+  // З тієї самої секунди не вийде: такого параметра вбудований плеєр не має. Пауза кнопкою в самому плеєрі — з тієї ж секунди.
+  const PL_TRACKS = [[2532741141, 286, 'Changing Light'], [4075032772, 339, 'The Web'], [3915613910, 160, 'Ligurian Dream'], [1419358662, 199, 'A Return From Ashes'],
+    [1916996510, 305, 'Shades of Silver'], [3447370072, 225, 'Violet Vanished'], [1145257101, 301, 'Outlines'], [2215757454, 253, 'West Wind']];
+  const plSrcAt = i => PL_BASE + (i > 0 ? `track=${PL_TRACKS[i][0]}/` : '') + PL_OPTS;
+  const isPlSrc = src => typeof src === 'string' && src.indexOf(PL_BASE) === 0;
   // Плеєр з'являється, коли вибирають «Вініл», і до перезавантаження сторінки не зникає в жодному стилі, щоб музика
   // не переривалась. Після перезавантаження — лише на «Вінілі»: в інших стилях його немає, доки знову не виберуть «Вініл»
   // (Юрій 19.12, 17:35). Тому пам'ять — лише змінна на час цього завантаження сторінки, без sessionStorage.
@@ -578,7 +586,7 @@
     const vinyl = !!STYLES[STYL].vinyl;
     if (vinyl) plSeen = true;
     p.hidden = !plSeen;
-    if (plSeen && f.getAttribute('src') !== PL_SRC) f.setAttribute('src', PL_SRC); // той самий src — плеєр не перезавантажується
+    if (plSeen && !isPlSrc(f.getAttribute('src'))) f.setAttribute('src', plSrcAt(PL.idx)); // плеєр уже стоїть — не перезавантажуємо
     if (vinyl && scroll) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
 
@@ -589,7 +597,7 @@
   // нічого не чіпаємо. Поки грає, у «Платівці» кільце довкола монети пульсує в темпі пісні (CONFIG.plBpm) і переливається
   // кольорами айдентики, а головка програвача лежить голкою на краю платівки й за час пісні трохи сповзає до центру.
   // Справжньої паузи Bandcamp ззовні не дає, тож головка зупиняє пісню: плеєр перезавантажується, наступний «Play» — з початку.
-  const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0 };
+  const PL = { on: false, paused: false, done: 0, t0: 0, endT: 0, dropT: 0, sinkT: 0, keyT: 0, idx: 0, base: 0 }; // idx — з якої пісні стоїть плеєр, base — її початок у секундах від початку альбому
   const ARM_ON = 22, ARM_END = 30; // кут головки: голка на платівці трохи всередині від краю (Юрій 19.12, 16:38: «дуже на краєчку») → ближче до центру наприкінці альбому
   const plTrack = () => CONFIG.plPlaySec || 2068;
   const plElapsed = () => PL.done + (PL.on && !PL.paused ? (performance.now() - PL.t0) / 1000 : 0);
@@ -613,7 +621,7 @@
     PL.dropT = setTimeout(() => plArmTo(ARM_END, Math.max(0, left - 0.8)), 800); // і повільно йде до кінця пісні
     PL.endT = setTimeout(() => plStop(false), left * 1000);
   }
-  function plStart() { PL.on = true; PL.paused = false; PL.done = 0; PL.t0 = performance.now(); PL.dock = true; PL.hide = false; plRun(); plPaint(); plDock(); }
+  function plStart() { PL.on = true; PL.paused = false; PL.done = PL.base; PL.t0 = performance.now(); PL.dock = true; PL.hide = false; plRun(); plPaint(); plDock(); }
   // Пауза: головка повертається на місце, кільце-біт зупиняється (Юрій 19.12, 16:41: «імітація — лише поки плеєр грає»);
   // «Play» знову — головка лягає на платівку там, де зупинилась пісня
   function plPause() {
@@ -639,17 +647,20 @@
   }
   function plStop(reload) {
     clearTimeout(PL.dropT); clearTimeout(PL.endT);
+    // Зупинили головкою — запам'ятовуємо пісню, що грала, і ставимо плеєр на неї; альбом скінчився сам — знову з першої
+    let i = 0;
+    if (reload) for (let t = plElapsed(), c = 0; i < PL_TRACKS.length - 1 && t >= c + PL_TRACKS[i][1]; i++) c += PL_TRACKS[i][1];
+    PL.idx = i; PL.base = PL_TRACKS.slice(0, i).reduce((a, x) => a + x[1], 0);
     PL.on = false; PL.paused = false; PL.done = 0;
     plArmTo(0, 0.8, 'cubic-bezier(.23, 1, .32, 1)');
     plPaint();
-    if (reload) {
-      const f = $('#plFrame');
-      if (f && f.getAttribute('src') === PL_SRC) { f.setAttribute('src', 'about:blank'); setTimeout(() => f.setAttribute('src', PL_SRC), 60); }
-    }
+    // Перезапуск плеєра: зупинили головкою — на ту саму пісню; альбом скінчився, а плеєр стояв на іншій пісні — на першу
+    const f = $('#plFrame'), cur = f && f.getAttribute('src'), want = plSrcAt(PL.idx);
+    if (f && isPlSrc(cur) && (reload || cur !== want)) { f.setAttribute('src', 'about:blank'); setTimeout(() => f.setAttribute('src', want), 60); }
   }
   function plToggle() { if (!PL.on) plStart(); else if (PL.paused) plResume(); else plPause(); }
   function plArmTap() {
-    if (PL.on) { plStop(true); snack('Музику зупинено. Увімкнути знову — кнопкою в плеєрі під колесом'); sayNow('Музику зупинено'); return; }
+    if (PL.on) { plStop(true); snack(`Музику зупинено. Кнопка в плеєрі продовжить з пісні «${PL_TRACKS[PL.idx][2]}»`); sayNow('Музику зупинено'); return; }
     const p = $('#player');
     if (p && !p.hidden) p.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
     snack('Увімкни музику кнопкою в плеєрі під колесом');
@@ -660,7 +671,7 @@
     addEventListener('keydown', e => { if (e.key === 'Tab') PL.keyT = performance.now(); }, true);
     addEventListener('blur', () => setTimeout(() => {
       const f = $('#plFrame');
-      if (!f || document.activeElement !== f || f.getAttribute('src') !== PL_SRC) return;
+      if (!f || document.activeElement !== f || !isPlSrc(f.getAttribute('src'))) return;
       if (performance.now() - PL.keyT < 500) return; // зайшли в плеєр клавішею Tab — це не «Play»
       plToggle();
       clearTimeout(PL.sinkT);
