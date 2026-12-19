@@ -2858,6 +2858,70 @@
   window.addEventListener('scroll', stickyCheck, { passive: true });
   window.addEventListener('resize', stickyCheck);
 
+  /* ================= Прокрутка колонки з колесом (комп'ютер) ================= */
+  // Юрій 19.12, 18:04 — варіант 2 «Ховається» з прототипу. Звичайної смужки прокрутки в колонці немає (wheel.css).
+  // Натомість тонка дяньхунова смужка стоїть посередині між колесом і списком і з'являється, лише поки колонку гортають
+  // або мишка над колонкою; за 0,9 с без руху зникає. Її можна тягти мишкою, коліщатко над нею гортає колонку.
+  // Край колонки, за яким є ще вміст, м'яко тане в тло: накладки кольору молока зверху (40 px) і знизу (64 px).
+  // Саме накладки, а не mask-image: маска на колонці сховала б плеєр, що плаває внизу екрана, — він усередині колонки.
+  // На телефоні колонка сама не гортається, тож нічого цього немає.
+  function colScroll() {
+    const col = $('.wheel-col'), box = $('#wheelBox'), list = $('.results-col');
+    if (!col || !box || !list || !('ResizeObserver' in window)) return;
+    const desk = window.matchMedia('(min-width: 960px)');
+    const mk = cls => { const e = document.createElement('div'); e.className = cls; e.setAttribute('aria-hidden', 'true'); e.hidden = true; document.body.appendChild(e); return e; };
+    const th = mk('col-thumb'), ft = mk('col-fade col-fade-t'), fb = mk('col-fade col-fade-b');
+    const FB = 64;
+    let raf = 0, hideT = 0, hover = false, dragging = false, trackH = 0, thumbH = 0;
+    function place() {
+      raf = 0;
+      const max = col.scrollHeight - col.clientHeight, on = desk.matches && max > 1;
+      th.hidden = ft.hidden = fb.hidden = !on;
+      if (!on) return;
+      const r = col.getBoundingClientRect(), x = (box.getBoundingClientRect().right + list.getBoundingClientRect().left) / 2;
+      trackH = Math.max(40, r.height - 16);
+      thumbH = Math.max(32, trackH * col.clientHeight / col.scrollHeight);
+      const y = r.top + 8 + (trackH - thumbH) * Math.min(1, col.scrollTop / max);
+      th.style.height = Math.round(thumbH) + 'px';
+      th.style.transform = `translate(${Math.round(x - 3)}px, ${Math.round(y)}px)`;
+      const w = Math.round(r.width) + 'px', left = Math.round(r.left);
+      ft.style.width = fb.style.width = w;
+      ft.style.transform = `translate(${left}px, ${Math.round(r.top)}px)`;
+      fb.style.transform = `translate(${left}px, ${Math.round(r.bottom - FB)}px)`;
+      ft.classList.toggle('on', col.scrollTop > 2);
+      fb.classList.toggle('on', col.scrollTop < max - 2);
+    }
+    const later = () => { if (!raf) raf = requestAnimationFrame(place); };
+    const hideSoon = () => { clearTimeout(hideT); hideT = setTimeout(() => { if (!hover && !dragging) th.classList.remove('on'); }, 900); };
+    const enter = () => { hover = true; clearTimeout(hideT); th.classList.add('on'); };
+    const leave = () => { hover = false; hideSoon(); };
+    col.addEventListener('scroll', () => { later(); th.classList.add('on'); hideSoon(); }, { passive: true });
+    col.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') enter(); });
+    col.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave(); });
+    th.addEventListener('pointerenter', enter);
+    th.addEventListener('pointerleave', leave);
+    th.addEventListener('wheel', e => { col.scrollTop += e.deltaY; e.preventDefault(); }, { passive: false });
+    th.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      th.setPointerCapture(e.pointerId);
+      const y0 = e.clientY, s0 = col.scrollTop, k = (col.scrollHeight - col.clientHeight) / Math.max(1, trackH - thumbH);
+      dragging = true; th.classList.add('drag', 'on');
+      const move = ev => { col.scrollTop = s0 + (ev.clientY - y0) * k; };
+      const up = () => {
+        dragging = false; th.classList.remove('drag'); hideSoon();
+        th.removeEventListener('pointermove', move); th.removeEventListener('pointerup', up); th.removeEventListener('pointercancel', up);
+      };
+      th.addEventListener('pointermove', move); th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up);
+    });
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+    if (desk.addEventListener) desk.addEventListener('change', later);
+    const ro = new ResizeObserver(later);
+    ro.observe(col); [...col.children].forEach(c => ro.observe(c)); ro.observe(list);
+    later();
+  }
+
   /* ================= Адреса сторінки ================= */
   function readURL() {
     let q;
@@ -2947,6 +3011,7 @@
     $('#askLink').href = CONFIG.questionsTelegram;
     if (CONFIG.demoNote) { const n = $('#demoNote'); n.textContent = CONFIG.demoNote; n.hidden = false; }
     frameHeight();
+    colScroll();
     try {
       setupModel(inlineJSON('wheel-cards') || await getJSON(CONFIG.cardsUrl));
     } catch (e) {
