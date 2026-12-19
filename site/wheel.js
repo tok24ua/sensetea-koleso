@@ -417,7 +417,7 @@
     if (hf) {
       hf.style.width = hf.style.height = f2(g.hub * 2 / size * 100) + '%';
       const img = $('img', hf);
-      if (img.getAttribute('src') !== CONFIG.hubCoin) img.setAttribute('src', CONFIG.hubCoin);
+      if (!LB.timer && LB.top === 0 && img.getAttribute('src') !== CONFIG.hubCoin) img.setAttribute('src', CONFIG.hubCoin);
     }
     parts.push('<g class="sel-arcs" id="selArcs"></g><g class="ov"><g id="ovHl"></g><path class="ov-panel" id="ovPanel" d=""/><path class="ov-focus" id="ovFocus" d=""/><path class="ov-focus-in" id="ovFocusIn" d=""/></g>');
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
@@ -597,6 +597,7 @@
   function plPaint() {
     const box = $('#wheelBox'), b = $('#plBtn');
     if (box) box.classList.toggle('is-playing', PL.on && !PL.paused);
+    labelSync();
     if (b) { const l = PL.on ? 'Зупинити музику' : 'Головка програвача: увімкни музику в плеєрі під колесом'; b.setAttribute('aria-label', l); b.title = l; }
   }
   function plRun() {
@@ -672,8 +673,9 @@
   // Кружок-папір не крутиться (він круглий), повертається лише картинка монети.
   const CO = { a: 0, last: null, t: 0, prev: 0, raf: 0, el: null };
   function coinDraw() {
-    CO.el = CO.el || $('#hubFix .hub-coin');
-    if (CO.el) CO.el.style.transform = Math.abs(CO.a) > 0.01 ? `rotate(${CO.a.toFixed(2)}deg)` : '';
+    CO.els = CO.els || $$('#hubFix .hub-coin'); // дві картинки: видима й наступна (наліпка «Платівки» міняє кольори)
+    const tf = Math.abs(CO.a) > 0.01 ? `rotate(${CO.a.toFixed(2)}deg)` : '';
+    for (const e of CO.els) e.style.transform = tf;
   }
   function coinTurn(phi) {
     if (CO.last === null) { CO.last = phi; return; }
@@ -695,6 +697,28 @@
       coinDraw();
     }
     CO.raf = requestAnimationFrame(coinFrame);
+  }
+
+  /* Наліпка «Платівки» міняє кольори, поки грає музика (Юрій 19.12, 16:41: «нехай змінюється під різні варіанти нашого
+     логотипу, різні кольори»). Лише готові монети палітри з дизайн-системи (assets/Logo-palette → site/moneta/), нічого
+     не перефарбовуємо; пуерової немає — на чорній платівці вона зливається. Кожні 4 удари (як крок кольорів кільця) —
+     наступна, м'яко за 0,6 с. Пауза, стоп чи інший стиль — знову дяньхунова. Зменшений рух — кольори не міняються. */
+  const LABELS = [CONFIG.hubCoin, 'moneta/sensetea-coin-zoloto.svg', 'moneta/sensetea-coin-shavliia.svg', 'moneta/sensetea-coin-nastii.svg', 'moneta/sensetea-coin-moloko.svg', 'moneta/sensetea-coin-svitlyi-nastii.svg'];
+  const LB = { i: 0, timer: 0, top: 0, warm: false };
+  function labelShow(src) {
+    const imgs = $$('#hubFix .hub-coin'); if (imgs.length < 2) return;
+    const cur = imgs[LB.top], nxt = imgs[1 - LB.top];
+    if (cur.getAttribute('src') === src) return;
+    const go = () => { nxt.classList.remove('is-off'); cur.classList.add('is-off'); LB.top = 1 - LB.top; };
+    if (nxt.getAttribute('src') === src && nxt.complete && nxt.naturalWidth) go();
+    else { nxt.onload = () => { nxt.onload = null; go(); }; nxt.setAttribute('src', src); }
+  }
+  function labelSync() {
+    const on = PL.on && !PL.paused && STYLES[STYL].vinyl && !reduceMotion.matches;
+    if (on && !LB.timer) {
+      if (!LB.warm) { LB.warm = true; for (const src of LABELS.slice(1)) { const im = new Image(); im.src = src; } } // щоб зміна не блимала
+      LB.timer = setInterval(() => { LB.i = (LB.i + 1) % LABELS.length; labelShow(LABELS[LB.i]); }, 4 * 60000 / (CONFIG.plBpm || 76));
+    } else if (!on && (LB.timer || LB.i)) { clearInterval(LB.timer); LB.timer = 0; LB.i = 0; labelShow(LABELS[0]); }
   }
 
   /* ================= Картка з питанням ================= */
@@ -1097,6 +1121,7 @@
     stylPaint();
     plShow(true);
     buildWheel();
+    labelSync();
     // Зі «Платівки» на інший стиль: монета, що стояла криво разом із платівкою, плавно стає рівно
     if (!STYLES[k].vinyl && Math.abs(CO.a % 360) > 0.05) { CO.t = 0; if (!CO.raf) { CO.prev = performance.now(); CO.raf = requestAnimationFrame(coinFrame); } }
   }
