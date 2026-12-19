@@ -1660,6 +1660,12 @@
 
   // Опис чаю: з таблиці (description), інакше з opysy.json — за артикулом, потім за кодом серії. Згорнута картка показує
   // один рядок із трикрапкою, розгорнута — увесь текст (до 150 знаків, 4–5 рядків на телефоні).
+  // Залишок на складі (availableGrams із таблиці): до 1 кг — у грамах, від 1 кг — у кілограмах з однією цифрою після коми.
+  function stockLabel(g) {
+    if (g < 1000) return `${Math.round(g)} г`;
+    const kg = Math.round(g / 100) / 10;
+    return `${String(kg).replace('.', ',')} кг`;
+  }
   const descOf = t => t.description || M.opys[t.sku] || M.opys[t.series] || '';
   function cardHTML(r) {
     const t = r.t, open = S.open === t.sku, n = S.sel.length;
@@ -1675,6 +1681,7 @@
     if (t.gaba) html += '<span class="gaba">GABA</span>';
     html += `<h3 class="tea-name" id="name-${esc(t.sku)}">${esc(t.display)}</h3>`;
     html += `<p class="meta"><span class="dot" style="background:${dot}" aria-hidden="true"></span>${esc(t.category.toLowerCase())}${t.year ? ', ' + esc(t.year) : ''}</p>`;
+    if (t.availableGrams > 0) html += `<p class="stock">В наявності ${stockLabel(t.availableGrams)}</p>`;
     const opys = descOf(t);
     if (opys) html += `<p class="desc">${esc(opys)}</p>`;
     html += '<div class="tstate">';
