@@ -1,0 +1,40 @@
+/* Декоративне чайне листя: біля колеса й чотири гілки з боків екрана (Юрій 19.12.2026). Правила — у CLAUDE.md. */
+.lys { position: absolute; display: block; pointer-events: none; }
+/* «Колесо»: листя визирає з-за колеса */
+.lys-kolo { left: 0; top: 0; z-index: 0; }
+.lys-clip { position: absolute; overflow: hidden; pointer-events: none; } /* листя біля краю екрана не розширює сторінку */
+.wheel-spin { position: relative; }
+/* «Гілки з боків»: шар на весь екран за вмістом сторінки; стоїть, поки сторінка гортається */
+.lys-boky { position: fixed; left: 0; top: 0; z-index: -1; overflow: hidden; overflow: clip; }
+/* Кожен листок — окремий шар: малюється раз, далі лише повертається (transform) */
+.lys-el { position: absolute; display: block; will-change: transform; }
+.lys-br { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; }
+.lys-boky .lys-br { width: auto; height: auto; }
+.lys-bw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; } /* зсув гілки від колеса */
+.lys-twig { position: absolute; left: 0; top: 0; display: block; }
+
+/* Колихання в спокої прибрано (19.12): воно змушувало браузер працювати весь час. Листя рухається лише від дотику. */
+
+/* Листя біля колеса — перемикач швидкості: підпис біля пальця, підстрибує кнопка під колесом */
+.lys-float { position: absolute; z-index: 60; left: 0; top: 0; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px; background: #fffdf8; border: 1px solid #8c3b24; color: #8c3b24; font: 600 16px/20px var(--text, system-ui), system-ui, sans-serif; box-shadow: 0 4px 10px rgba(43, 29, 22, .18); pointer-events: none; opacity: 0; max-width: calc(100vw - 24px); text-align: center; }
+.lys-float.on { animation: lys-float 1.2s cubic-bezier(.23, 1, .32, 1) forwards; }
+.lys-float.is-hint.on { animation-duration: 3.6s; }
+@keyframes lys-float { 0% { opacity: 0; transform: translate(-50%, -30%); } 12% { opacity: 1; transform: translate(-50%, -50%); } 80% { opacity: 1; transform: translate(-50%, -62%); } 100% { opacity: 0; transform: translate(-50%, -70%); } }
+.lys-ping { animation: lys-ping .6s cubic-bezier(.23, 1, .32, 1); }
+@keyframes lys-ping { 0% { transform: scale(1); } 30% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.lys-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .lys-float.on { animation-name: lys-fade; }
+  @keyframes lys-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  .lys-ping { animation: none; }
+}
+
+/* Листя під вид чаю: зміна виду — старе тане, нове проступає */
+.lys.lys-in { animation: lys-in .5s cubic-bezier(.23, 1, .32, 1) both; }
+.lys.lys-out { animation: lys-out .42s ease both; }
+@keyframes lys-in { from { opacity: 0; } }
+@keyframes lys-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lys.lys-in, .lys.lys-out { animation: none; } }
+.lys-t { opacity: 0; transition: opacity .35s ease-out; }
+.lys-t.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .lys-t { transition: none; } }
