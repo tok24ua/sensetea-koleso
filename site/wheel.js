@@ -2696,6 +2696,16 @@
     track('state_select', { state: 'none' });
     update();
   }
+  /* Юрій 21.12: вибрали стан чи вид чаю (і GABA) — екран плавно опускається так, що вгорі напис «Покрути мене».
+     Лише коли вибір зроблено: зняли вибір — екран на місці. Лише мишею чи пальцем: натискання з клавіатури (detail 0)
+     лишає екран біля кнопки, на якій фокус. Зменшений рух — одразу, без плавності. Місце рахуємо після перемальовування:
+     рядок видів над колесом міг змінити висоту. Відступ згори — 16 px (scroll-padding-top у html). */
+  function goSpin(e) {
+    if (e && e.detail === 0) return;
+    const h = $('.wheel-head') || $('.spin-me');
+    if (!h || !h.getClientRects().length) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => h.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' })));
+  }
 
   /* ================= Підказка нот ================= */
   let tipTimer = 0;
@@ -2780,10 +2790,10 @@
     const tick = t.closest('#wheel .tick');
     if (tick) { const c = M.cards.get(tick.dataset.key); const g = c && $(`#wheel .seg.sec[data-key="${c.sector}"]`); if (g) onSeg(g); return; }
     const st = t.closest('.state');
-    if (st) { setStan(st.dataset.stan); return; }
+    if (st) { setStan(st.dataset.stan); if (S.stan) goSpin(e); return; }
     const ty = t.closest('#types [data-vyd]');
-    if (ty) { toggleType(ty.dataset.vyd); return; }
-    if (t.closest('#types [data-gaba]')) { toggleGaba(); return; }
+    if (ty) { toggleType(ty.dataset.vyd); if (S.types.includes(ty.dataset.vyd)) goSpin(e); return; }
+    if (t.closest('#types [data-gaba]')) { toggleGaba(); if (S.gaba) goSpin(e); return; }
     const md = t.closest('.mode');
     if (md) { setMode(md.dataset.mode); return; }
     const sp = t.closest('#spinCtl [data-spin]');
