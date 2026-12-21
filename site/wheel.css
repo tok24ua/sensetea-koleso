@@ -778,20 +778,21 @@ html.nich .pl-arm { filter: brightness(.46) saturate(.7) drop-shadow(0 3px 3px r
 /* Перехід день ↔ ніч: м'яко, лише кольори і лише після натискання (не під час завантаження) */
 html.nich-anim body, html.nich-anim .tea, html.nich-anim .state, html.nich-anim .chip, html.nich-anim .btn { transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
 
-/* Перемикач «День / Ніч» — під сонцем у шапці (уночі — під місяцем); саме сонце теж натискається. Значок сонце/місяць —
-   власний малюнок (виняток із «іконок бренд не має», рішення Юрія 19.12, 19:48). Удень кнопка веде в ніч — на ній місяць і
-   «Ніч», уночі — сонце і «День». Місце рахує nich.js; на комп'ютері шапка низька, тож кнопка може звисати під її край. */
+/* Перемикач день / ніч — кругла кнопка-значок під сонцем у шапці (уночі — під місяцем), без напису (Юрій 21.12, 22:28);
+   саме сонце теж натискається. Значок сонце/місяць — власний малюнок (виняток із «іконок бренд не має», рішення Юрія 19.12,
+   19:48). Удень кнопка веде в ніч — на ній місяць, уночі — сонце. Місце рахує nich.js; на комп'ютері шапка низька, тож кнопка
+   може звисати під її край. */
 .nich-sun { position: absolute; z-index: 3; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.nich-btn { position: absolute; z-index: 5; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px 0 9px; margin: 0; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--paper); box-shadow: var(--depth-1); color: var(--puer); font: 600 15px/18px var(--text); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.nich-btn { position: absolute; z-index: 5; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 50%;
+  background: var(--paper); box-shadow: var(--depth-1); color: var(--puer); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .nich-btn[hidden] { display: none; }
-.nich-btn::before { content: ""; position: absolute; inset: -7px -5px; } /* ціль для пальця — 44 px заввишки (рамку 1 px враховано) */
+.nich-btn::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; } /* ціль для пальця — 44 × 44 px (рамку 1 px враховано) */
 .nich-btn:focus-visible { outline: 2px solid var(--puer); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
   .nich-btn { transition: translate .16s ease, box-shadow .16s ease; }
   .nich-btn:hover, .nich-sun:hover ~ .nich-btn { translate: 0 -1px; box-shadow: var(--depth-1-hover); }
 }
-.nich-ic { display: block; flex: none; width: 20px; height: 20px; overflow: visible; }
+.nich-ic { display: block; flex: none; width: 22px; height: 22px; overflow: visible; }
 .nich-ic-core, .nich-ic-rays { transform-box: view-box; transform-origin: 12px 12px; }
 .nich-ic-cut { transform-box: view-box; }
 .nich-ic-core, .nich-ic-cut { transition: transform .45s cubic-bezier(.23, 1, .32, 1); }

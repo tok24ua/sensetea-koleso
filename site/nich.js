@@ -1,8 +1,8 @@
 /* SenseTea — нічний режим сторінки «Колесо смаків» (Юрій 19.12, 18:25; вибір 19:48: тло «Пуер», глибокі тони колеса,
-   перемикач під сонцем зі значком сонце/місяць). Чи зараз ніч, ще до малювання вирішує nich-rano.js (клас nich на <html>).
-   Тут: кнопка «Ніч / День» під сонцем у шапці (саме сонце теж натискається), нічна шапка й кремова монета, колір рядка
-   браузера, перемикання самостійно на світанку й смерканні та слідом за темою пристрою. Колесо слухає подію sensetea:nich і
-   перемальовується саме. */
+   перемикач під сонцем зі значком сонце/місяць). Чи ніч, ще до малювання вирішує nich-rano.js (клас nich на <html>): лише за
+   кліком, без прив'язки до пори доби й теми пристрою (Юрій 21.12, 22:28). Тут: кнопка-значок під сонцем у шапці (саме сонце
+   теж натискається), нічна шапка й кремова монета, колір рядка браузера. Колесо слухає подію sensetea:nich і перемальовується
+   саме. */
 (() => {
   'use strict';
   const H = document.documentElement, K = window.__nichSky;
@@ -17,7 +17,7 @@
     '<rect x="-6" y="-6" width="36" height="36" fill="#fff"/><circle class="nich-ic-cut" cx="16" cy="8.5" r="6" fill="#000"/></mask></defs>' +
     '<circle class="nich-ic-core" cx="12" cy="12" r="5" fill="currentColor" mask="url(#nichMask)"/>' +
     '<g class="nich-ic-rays" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.4V3.8M12 20.2v2.4M1.4 12h2.4M20.2 12h2.4M4.5 4.5l1.7 1.7M19.5 4.5l-1.7 1.7M4.5 19.5l1.7-1.7M19.5 19.5l-1.7-1.7"/></g></svg>';
-  const S = { night: H.classList.contains('nich'), until: 0 };
+  const S = { night: H.classList.contains('nich') };
   let B = null;
 
   function hero() {
@@ -52,14 +52,17 @@
     const ux = Math.min(w - 10 - bw, Math.max(10, cx - bw / 2));
     let uy = cy + rs + 8;
     for (let k = 0, q; k < 4 && (q = hits(ux, uy)).length; k++) uy = Math.max(...q.map(o => o.b)) + 2;
-    const pos = [[ux, uy], [cx + rs + 12, mid], [cx - rs - 12 - bw, mid], [w - 10 - bw, h - bh - 6]].find(([x, y]) => fit(x, y) && !hits(x, y).length)
+    // під сонцем: спершу з відступом 8 px, тісно — впритул (3 px), далі — нижче за рядок тексту
+    const pos = [[ux, cy + rs + 8], [ux, cy + rs + 3], [ux, uy], [cx + rs + 12, mid], [cx - rs - 12 - bw, mid], [w - 10 - bw, h - bh - 6]].find(([x, y]) => fit(x, y) && !hits(x, y).length)
       || [ux, Math.min(cy + rs + 8, h - bh - 6)];
     B.btn.style.left = pos[0].toFixed(1) + 'px'; B.btn.style.top = pos[1].toFixed(1) + 'px';
   }
+  // Кнопка — лише значок, без напису (Юрій 21.12, 22:28): удень місяць (веде в ніч), уночі сонце. Назва для читача екрана й
+  // підказка під мишею — «Нічний вигляд», стан — aria-pressed.
   function paint() {
     if (!B) return;
-    B.t.textContent = S.night ? 'День' : 'Ніч';
-    B.sr.textContent = S.night ? ' — увімкнути денний вигляд' : ' — увімкнути нічний вигляд';
+    B.btn.setAttribute('aria-pressed', String(S.night));
+    B.btn.title = S.night ? 'Денний вигляд' : 'Нічний вигляд';
     place();
   }
   function apply(anim) {
@@ -68,29 +71,19 @@
     hero(); paint();
     dispatchEvent(new CustomEvent('sensetea:nich', { detail: { night: S.night } }));
   }
-  function sync() { const d = K.decide(); S.night = d.night; S.until = d.until; }
-  // Сама зміна на світанку й смерканні: таймер до наступної зміни (не довше 6 год) і перевірка, коли вкладку відкривають знову
-  function schedule() {
-    clearTimeout(schedule.t);
-    const ms = Math.max(1000, Math.min(S.until - Date.now() + 500, 6 * 3600e3));
-    schedule.t = setTimeout(recheck, ms);
-  }
-  function recheck() { const was = S.night; sync(); if (S.night !== was) apply(true); schedule(); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
-  // Пристрій змінив тему (людина сама чи телефон увечері) — сторінка одразу йде слідом; ручний вибір на сторінці скасовано (decide)
-  if (K.dm) { if (K.dm.addEventListener) K.dm.addEventListener('change', recheck); else if (K.dm.addListener) K.dm.addListener(recheck); }
-  function flip() { K.choose(!S.night); sync(); apply(true); schedule(); }
+  // Лише клік: перемкнули — запам'ятали на цьому пристрої; сама сторінка вигляду не міняє
+  function flip() { S.night = !S.night; K.choose(S.night); apply(true); }
 
   const hr = $('.hero');
   if (hr) {
     const sun = document.createElement('span'); sun.className = 'nich-sun'; sun.setAttribute('aria-hidden', 'true');
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nich-btn';
-    btn.innerHTML = ICON + '<span class="nich-t"></span><span class="sr"></span>';
+    btn.setAttribute('aria-label', 'Нічний вигляд'); btn.innerHTML = ICON;
     hr.append(sun, btn);
-    B = { hero: hr, sun, btn, t: $('.nich-t', btn), sr: $('.sr', btn) };
+    B = { hero: hr, sun, btn };
     sun.addEventListener('click', flip); btn.addEventListener('click', flip);
     new ResizeObserver(place).observe(hr);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place); // шрифти змінюють перенесення рядків напису
   }
-  sync(); apply(false); schedule();
+  apply(false);
 })();
