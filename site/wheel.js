@@ -8,8 +8,8 @@
     // JSON «Вітрини». Vitryna.gs віддає {updated, count, teas: [...]}
     dataUrl: 'https://script.google.com/macros/s/AKfycbx32llx6gvVcslHRBC4eO6tRzT932-WUX4HH-yCjgGH6Wy2l57pppLW97ziCKdOwlCR/exec', // @data-url
     // Куди йде «Замовити»: Telegram людини або бота, напр. 'https://t.me/username'.
-    // Поки порожньо, кнопка відкриває посилання для питань і копіює текст замовлення.
-    orderTelegram: '', // @order-telegram
+    // Якщо порожньо, кнопка відкриває посилання для питань і копіює текст замовлення.
+    orderTelegram: 'https://t.me/Sense_Tea', // @order-telegram · акаунт магазину (Олег 22.12)
     // Куди веде «Залишити відгук» у картці чаю: Telegram людини або бота. Поки порожньо — посилання для питань,
     // а шаблон відгуку («Відгук про чай … (артикул):») копіюється, щоб його вставити в чат.
     reviewsTelegram: 'https://t.me/senseTea/49', // Юрій 19.12: допис каналу @senseTea, під ним відгуки в коментарях
