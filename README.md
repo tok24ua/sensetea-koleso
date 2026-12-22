@@ -47,7 +47,7 @@
 На початку `site/wheel.js` є блок `CONFIG`:
 
 - `dataUrl` — адреса даних «Вітрини» (Apps Script).
-- `orderTelegram` — куди веде «Замовити», наприклад `https://t.me/username`. Поки порожньо, кнопка відкриває `questionsTelegram` і копіює текст замовлення.
+- `orderTelegram` — куди веде «Оформити в Telegram»: акаунт магазину `https://t.me/Sense_Tea` (Олег 22.12.2026), текст замовлення вписується в чат сам. Якщо порожньо, кнопка відкриває `questionsTelegram` і копіює текст замовлення.
 - `questionsTelegram` — «Написати в Telegram» у підвалі.
 - `useDraftTastes` — брати смаки з `cards.json`, якщо в аркуші «Колесо» колонка D порожня.
 
